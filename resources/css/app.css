@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --color-orange: #ff8a24;
+    --color-orange-hover: #ff9c45;
+    --color-orange-soft: #ffeed9;
+    --color-navy: #1b293c;
+    --color-cream: #fff8ed;
+    --color-warm-line: #eee0ce;
+    --color-muted: #505f71;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+.login-page {
+    background:
+        radial-gradient(ellipse at 15% 70%, #ffffff 0%, transparent 42%),
+        radial-gradient(ellipse at 88% 8%, #ffedda 0%, transparent 45%),
+        var(--color-cream);
+}
+
+.login-card {
+    box-shadow: 0 22px 72px #60341418, 0 3px 12px #60341412;
+}
+
+.field-shell {
+    @apply flex min-h-12 items-center gap-3 rounded-xl border border-warm-line bg-white px-3.5
+        focus-within:border-orange focus-within:ring-2 focus-within:ring-orange/30;
+}
+
+.field-shell[data-invalid] {
+    @apply border-red-500;
+}
+
+.field-shell input {
+    @apply min-h-12 min-w-0 flex-1 bg-transparent text-base text-navy outline-none placeholder:text-slate-500;
+}
+
+@layer components {
+    .icon-button {
+        @apply grid size-10 shrink-0 place-items-center rounded-lg transition
+            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current;
+    }
+
+    .button-primary,
+    .button-secondary,
+    .button-danger {
+        @apply inline-flex min-h-12 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold
+            transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy;
+    }
+
+    .button-primary {
+        @apply bg-orange text-navy hover:bg-orange-hover;
+    }
+
+    .button-secondary {
+        @apply border border-warm-line bg-white text-navy hover:bg-cream;
+    }
+
+    .button-danger {
+        @apply bg-red-700 text-white hover:bg-red-800;
+    }
+}
+
+.mascot-panel {
+    background: radial-gradient(ellipse at 30% 12%, #fff4e5, transparent 57%),
+        linear-gradient(150deg, #ffecd3, #ffd2a4 72%, #ffe6c2);
+}
+
+.mascot-halo {
+    position: absolute;
+    width: 73%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #fff5e1;
+    box-shadow: 0 0 0 1.75rem #ffefd15e, 0 0 0 3.5rem #fff4dc38;
+    background: #fff7e768;
+}
+
+.mascot-spark {
+    position: absolute;
+    width: clamp(0.8rem, 3vw, 2.3rem);
+    aspect-ratio: 1;
+    background-color: #f7a62e;
+    clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 36%);
+}
+
+.mascot-spark-top {
+    top: 16%;
+    right: 19%;
+}
+
+.mascot-spark-left {
+    top: 34%;
+    left: 17%;
+    transform: scale(0.7);
+}
+
+.mascot-spark-right {
+    right: 15%;
+    bottom: 17%;
+    transform: scale(0.6);
+    background-color: #fff7e5;
+}
+
+.dashboard-hero {
+    background: radial-gradient(ellipse at 85% 50%, #ffd69e, transparent 58%), #fff2dd;
+}
+
+@media (width < 64rem) {
+    .dashboard-menu.menu-collapsed {
+        display: none;
+    }
+}
