@@ -4,28 +4,27 @@
     $audience = old('audience', $task?->draft_student_ids === null ? 'all' : 'selected') === 'selected' ? 'selected' : 'all';
     $selectedIds = old('student_ids', $task?->draft_student_ids ?? []);
     $selectedIds = is_array($selectedIds) ? $selectedIds : [];
+    $previewMin = old('minimum_points', $task?->minimum_points ?? 0);
+    $previewMax = old('maximum_points', $task?->maximum_points);
 @endphp
 
-<x-dashboard-layout :title="$editing ? 'Edit Draft' : 'Create Task'">
-    <div class="mt-5">
-        <a href="{{ $editing ? route('teacher.tasks.show', $task) : route('teacher.tasks.index') }}"
-            class="text-sm font-bold text-navy underline underline-offset-3">{{ $editing ? 'Back to task' : 'Back to Tasks' }}</a>
-    </div>
-
+<x-dashboard-layout :title="$editing ? 'Edit Draft' : 'Create Task'" description="Prepare an assignment for your class. Students receive it when you publish.">
     <form method="POST" action="{{ $editing ? route('teacher.tasks.update', $task) : route('teacher.tasks.store') }}"
-        class="mt-4 max-w-4xl space-y-6 rounded-3xl border border-warm-line bg-white p-5 sm:p-7">
+        class="max-w-4xl space-y-4">
         @csrf
         @if ($editing)
             @method('PUT')
         @endif
 
-        <div class="grid gap-5 sm:grid-cols-2">
-            <x-form-field name="title" label="Task title" maxlength="255" :value="$task?->title" />
-            <x-form-field name="subject" label="Subject" maxlength="255" :value="$task?->subject" />
-        </div>
+        <x-form-section title="Task information" icon="book">
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-form-field name="title" label="Task title" maxlength="255" :value="$task?->title" />
+                <x-form-field name="subject" label="Subject" maxlength="255" :value="$task?->subject" />
+            </div>
+        </x-form-section>
 
-        <div>
-            <label for="description" class="mb-2 block text-sm font-semibold">Instructions</label>
+        <x-form-section title="Instructions" icon="write" description="Tell students what to complete and what to submit.">
+            <label for="description" class="sr-only">Instructions</label>
             <textarea id="description" name="description" rows="5" maxlength="16000" required
                 @error('description') aria-invalid="true" aria-describedby="description-error" @enderror
                 class="block w-full rounded-xl border border-warm-line p-3.5 focus:border-orange focus:ring-2 focus:ring-orange/30 focus:outline-none
@@ -33,22 +32,39 @@
             @error('description')
                 <p id="description-error" role="alert" class="mt-1.5 text-sm font-medium text-red-700">{{ $message }}</p>
             @enderror
-        </div>
+        </x-form-section>
 
-        <div class="grid gap-5 sm:grid-cols-2">
-            <x-form-field name="maximum_points" label="Maximum points" type="number" min="1" max="4294967295" step="1"
-                :value="$task?->maximum_points" />
-            <x-form-field name="minimum_points" label="Minimum points" type="number" min="0" max="4294967295" step="1"
-                :value="$task?->minimum_points ?? 0" />
-        </div>
+        <x-form-section title="Point configuration" icon="star">
+            <div x-data="{ minimum: @js(is_numeric($previewMin) ? (int) $previewMin : ''), maximum: @js(is_numeric($previewMax) ? (int) $previewMax : '') }">
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-form-field name="maximum_points" label="Maximum points" type="number" min="1" max="4294967295" step="1"
+                    :value="$task?->maximum_points" x-model.number="maximum" />
+                <x-form-field name="minimum_points" label="Minimum points" type="number" min="0" max="4294967295" step="1"
+                    :value="$task?->minimum_points ?? 0" x-model.number="minimum" />
+            </div>
+            <div x-cloak x-show="Number.isInteger(minimum) && Number.isInteger(maximum) && minimum >= 0 && maximum >= Math.max(1, minimum) && maximum <= 4294967295"
+                class="mt-4 rounded-xl border border-warm-line bg-cream p-3.5 sm:p-4">
+                <p class="text-sm font-bold">Illustrative scoring preview</p>
+                <p class="mt-1 text-sm text-muted">Actual points are calculated when work is approved.</p>
+                <dl class="mt-3 grid grid-cols-3 gap-2 text-xs text-muted">
+                    <div><dt>Start</dt><dd class="mt-1 font-bold text-navy wrap-anywhere" x-text="Number(maximum).toLocaleString()"></dd></div>
+                    <div><dt>Halfway</dt><dd class="mt-1 font-bold text-navy wrap-anywhere" x-text="Math.round((maximum + minimum) / 2).toLocaleString()"></dd></div>
+                    <div><dt>Deadline</dt><dd class="mt-1 font-bold text-navy wrap-anywhere" x-text="Number(minimum).toLocaleString()"></dd></div>
+                </dl>
+            </div>
+            </div>
+        </x-form-section>
 
-        <div class="max-w-sm">
-            <x-form-field name="deadline_at" label="Deadline" type="datetime-local" hint="Enter the date and time in Asia/Manila."
-                :value="$task?->localDeadline()->format('Y-m-d\TH:i')" />
-        </div>
+        <x-form-section title="Deadline" icon="calendar">
+            <div class="max-w-sm">
+                <x-form-field name="deadline_at" label="Due date and time" type="datetime-local" hint="Enter the date and time in Asia/Manila."
+                    :value="$task?->localDeadline()->format('Y-m-d\TH:i')" />
+            </div>
+        </x-form-section>
 
-        <fieldset x-data="{ audience: @js($audience) }" class="rounded-2xl border border-warm-line p-4 sm:p-5">
-            <legend class="px-1 text-sm font-bold">Assign to</legend>
+        <x-form-section title="Student assignment" icon="users">
+        <fieldset x-data="{ audience: @js($audience) }">
+            <legend class="mb-2 text-sm font-bold">Assign to</legend>
             <div class="grid gap-2 sm:grid-cols-2">
                 <label class="flex cursor-pointer items-center gap-3 rounded-xl bg-cream p-3 text-sm font-semibold">
                     <input name="audience" type="radio" value="all" x-model="audience" @checked($audience === 'all')
@@ -94,10 +110,11 @@
                 <p role="alert" class="mt-2 text-sm font-medium text-red-700">{{ $message }}</p>
             @enderror
         </fieldset>
+        </x-form-section>
 
-        <div class="flex flex-wrap gap-3 border-t border-warm-line pt-5">
-            <button type="submit" class="button-primary">Save Draft</button>
-            <a href="{{ $editing ? route('teacher.tasks.show', $task) : route('teacher.tasks.index') }}" class="button-secondary">Cancel</a>
+        <div class="flex flex-wrap gap-3">
+            <x-button type="submit">Save Draft</x-button>
+            <x-button :href="$editing ? route('teacher.tasks.show', $task) : route('teacher.tasks.index')" kind="secondary">Cancel</x-button>
         </div>
     </form>
 </x-dashboard-layout>

@@ -11,7 +11,7 @@
         @if ($stacked)
             <h1 class="text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">TaskBuddy</h1>
         @else
-            <span class="block text-xl leading-6 font-extrabold tracking-tight">TaskBuddy</span>
+            <span class="block font-heading text-xl leading-6 font-extrabold tracking-tight">TaskBuddy</span>
         @endif
         @if ($tagline)
             <p class="text-sm font-medium text-muted">Complete. Earn. Redeem.</p>

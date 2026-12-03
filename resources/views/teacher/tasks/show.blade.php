@@ -1,16 +1,13 @@
 <x-dashboard-layout title="Task details">
-    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <a href="{{ route('teacher.tasks.index') }}" class="text-sm font-bold text-navy underline underline-offset-3">Back to Tasks</a>
-        @if ($task->status === \App\TaskStatus::Draft)
-            <a href="{{ route('teacher.tasks.edit', $task) }}" class="button-secondary">Edit Draft</a>
-        @endif
-    </div>
+    @if ($task->status === \App\TaskStatus::Draft)
+        <x-slot:actions><x-button :href="route('teacher.tasks.edit', $task)" kind="secondary" icon="write">Edit Draft</x-button></x-slot:actions>
+    @endif
 
     <x-task-details :task="$task" :status="$task->status->label()" />
 
     @if ($task->status === \App\TaskStatus::Draft)
-        <section class="mt-5 rounded-3xl border border-warm-line bg-white p-5 sm:p-7" aria-labelledby="assignment-plan">
-            <h2 id="assignment-plan" class="text-lg font-extrabold">Assignment plan</h2>
+        <section class="surface dashboard-panel mt-5" aria-labelledby="assignment-plan">
+            <h2 id="assignment-plan" class="panel-title">Assignment plan</h2>
             <p class="mt-1 text-sm text-muted">{{ $task->draft_student_ids === null ? 'All students on your roster at publication.' : 'Selected students on your roster.' }}</p>
             <p class="mt-2 font-bold">{{ $plannedCount }} {{ str('current recipient')->plural($plannedCount) }}</p>
             @if ($task->draft_student_ids !== null && $plannedCount < count($task->draft_student_ids))
@@ -50,15 +47,16 @@
             </div>
         </section>
     @else
-        <section class="mt-5 rounded-3xl border border-warm-line bg-white p-5 sm:p-7" aria-labelledby="assigned-students">
-            <h2 id="assigned-students" class="text-lg font-extrabold">Assigned students ({{ $assignments->total() }})</h2>
+        <section class="surface dashboard-panel mt-5" aria-labelledby="assigned-students">
+            <h2 id="assigned-students" class="panel-title">Assigned students ({{ $assignments->total() }})</h2>
             @if ($assignments->isEmpty())
                 <p class="mt-2 text-sm text-muted">No students on this page.</p>
             @else
                 <ul class="mt-3 divide-y divide-warm-line">
                     @foreach ($assignments as $assignment)
-                        <li class="flex flex-wrap justify-between gap-2 py-2.5 text-sm">
-                            <span class="font-semibold wrap-anywhere">{{ $assignment->student->name }}</span>
+                        <li class="flex flex-wrap items-center gap-2.5 py-2.5 text-sm">
+                            <x-avatar :name="$assignment->student->name" />
+                            <span class="min-w-0 flex-1 font-semibold wrap-anywhere">{{ $assignment->student->name }}</span>
                             @if ($assignment->student->studentProfile)
                                 <span class="text-muted wrap-anywhere">{{ $assignment->student->studentProfile->student_number }}</span>
                             @endif
@@ -72,7 +70,7 @@
         </section>
 
         @if ($task->status === \App\TaskStatus::Published)
-            <details class="mt-5 rounded-3xl border border-warm-line bg-white p-5 sm:p-7">
+            <details class="surface dashboard-panel mt-5">
                 <summary class="button-secondary cursor-pointer">Close Task</summary>
                 <div class="mt-3 rounded-2xl bg-cream p-4">
                     <p class="font-semibold">Close this task?</p>

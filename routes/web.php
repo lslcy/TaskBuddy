@@ -3,17 +3,26 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\StudentPasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\RewardImageController;
 use App\Http\Controllers\Student\PointsController;
+use App\Http\Controllers\Student\RewardsController;
+use App\Http\Controllers\Student\RfidController as StudentRfidController;
 use App\Http\Controllers\Student\SubmissionController;
 use App\Http\Controllers\Student\TaskController as StudentTaskController;
 use App\Http\Controllers\SubmissionAttachmentController;
 use App\Http\Controllers\Teacher\ApprovalController;
+use App\Http\Controllers\Teacher\CompartmentController;
+use App\Http\Controllers\Teacher\RewardController;
+use App\Http\Controllers\Teacher\RfidController as TeacherRfidController;
 use App\Http\Controllers\Teacher\StudentController;
 use App\Http\Controllers\Teacher\TaskController as TeacherTaskController;
 use App\Http\Middleware\RequirePermanentPassword;
+use App\Services\RewardImages;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
+Route::get('/reward-images/{image}', RewardImageController::class)->where('image', RewardImages::FILE_PATTERN)->name('rewards.image');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -25,6 +34,34 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:teacher')->prefix('teacher')->name('teacher.')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'teacher'])->name('dashboard');
+
+        Route::prefix('rewards')->name('rewards.')->group(function (): void {
+            Route::get('/', [RewardController::class, 'index'])->name('index');
+            Route::get('/history', [RewardController::class, 'history'])->name('history');
+
+            Route::middleware('can:manage-inventory')->group(function (): void {
+                Route::get('/create', [RewardController::class, 'create'])->name('create');
+                Route::post('/', [RewardController::class, 'store'])->name('store');
+                Route::get('/{reward}/edit', [RewardController::class, 'edit'])->whereNumber('reward')->name('edit');
+                Route::put('/{reward}', [RewardController::class, 'update'])->whereNumber('reward')->name('update');
+
+                Route::prefix('compartments/{code}')->where(['code' => '[A-D]'])
+                    ->name('compartments.')->controller(CompartmentController::class)->group(function (): void {
+                        Route::get('/configure', 'edit')->name('edit');
+                        Route::put('/configure', 'update')->name('update');
+                        Route::get('/stock', 'stock')->name('stock');
+                        Route::post('/stock', 'record')->name('record');
+                    });
+            });
+        });
+
+        Route::prefix('rfid')->name('rfid.')->controller(TeacherRfidController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->middleware('throttle:rfid-registration')->name('store');
+            Route::get('/{card}', 'show')->whereNumber('card')->name('show');
+            Route::delete('/{card}', 'destroy')->whereNumber('card')->middleware('throttle:rfid-registration')->name('destroy');
+        });
 
         Route::prefix('approvals')->name('approvals.')->group(function (): void {
             Route::get('/', [ApprovalController::class, 'index'])->name('index');
@@ -63,6 +100,22 @@ Route::middleware('auth')->group(function (): void {
         Route::middleware(RequirePermanentPassword::class)->group(function (): void {
             Route::get('/dashboard', [DashboardController::class, 'student'])->name('dashboard');
             Route::get('/points', PointsController::class)->name('points.index');
+            Route::get('/rewards', RewardsController::class)->name('rewards.index');
+
+            Route::prefix('rfid')->name('rfid.')->controller(StudentRfidController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/confirm-password', 'password')->name('password.confirm');
+                Route::post('/confirm-password', 'verifyPassword')->middleware('throttle:rfid-password')->name('password.verify');
+
+                Route::middleware([
+                    RequirePassword::using('student.rfid.password.confirm', StudentRfidController::PASSWORD_TIMEOUT),
+                    'throttle:rfid-card-change',
+                ])->group(function (): void {
+                    Route::post('/{card}/confirm', 'confirm')->whereNumber('card')->name('confirm');
+                    Route::post('/{card}/reject', 'reject')->whereNumber('card')->name('reject');
+                    Route::post('/{card}/revoke', 'revoke')->whereNumber('card')->name('revoke');
+                });
+            });
 
             Route::get('/tasks', [StudentTaskController::class, 'index'])->name('tasks.index');
             Route::get('/tasks/{task}', [StudentTaskController::class, 'show'])->whereNumber('task')->name('tasks.show');

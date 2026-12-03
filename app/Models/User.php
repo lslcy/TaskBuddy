@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\RfidCardStatus;
 use App\TaskStatus;
 use App\UserRole;
 use Database\Factories\UserFactory;
@@ -34,6 +35,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'must_change_password' => 'boolean',
+            'can_manage_inventory' => 'boolean',
         ];
     }
 
@@ -91,5 +93,17 @@ class User extends Authenticatable
     public function pointWallet(): HasOne
     {
         return $this->hasOne(PointWallet::class, 'student_id');
+    }
+
+    /** @return HasMany<RfidCard, $this> */
+    public function rfidCards(): HasMany
+    {
+        return $this->hasMany(RfidCard::class, 'student_id');
+    }
+
+    /** @return HasOne<RfidCard, $this> */
+    public function activeRfidCard(): HasOne
+    {
+        return $this->hasOne(RfidCard::class, 'student_id')->where('status', RfidCardStatus::Active);
     }
 }

@@ -57,3 +57,24 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 # TaskBuddy
+
+## Reward inventory
+
+The dispenser starts with four empty compartments, A through D. Inventory managers assign rewards, enter measured capacities and low-stock thresholds, and record restocks or corrections. Ordinary teachers can view the catalog and history.
+
+From the project directory, run one of these commands to manage the local demo teacher's permission.
+
+```powershell
+php artisan inventory:permission grant teacher@taskbuddy.test
+php artisan inventory:permission revoke teacher@taskbuddy.test
+```
+
+The stock quantity and its audit entry commit together. Corrections require a reason, and a compartment must have zero recorded stock before its reward can change. Reward image inputs accept JPEG, PNG, and WebP up to 5 MB and 4096 × 4096 pixels. Images are served from the dedicated reward image directory.
+
+### Future redemption integration
+
+Open one transaction and call `RewardAvailability::requireAvailable($code, $quantity, lock: true)` to lock and recheck the compartment and assigned reward. Use the same compartment-then-reward lock order as `RewardInventory`, then lock the student's wallet and validate their balance. A future redemption service can record a dedicated redemption movement and the wallet entry in that same transaction so both commit together.
+
+### Isolated verification
+
+Laravel feature tests verify an in-memory SQLite connection before running migrations. The browser fixture uses a dedicated temporary SQLite file and verifies it before fixture writes and each browser request. For local MariaDB race checks, run `php tests/Support/inventory-concurrency.php`. It provisions a random temporary schema and a SQL account restricted to that schema. The fixture process and its workers verify the database and account before use.

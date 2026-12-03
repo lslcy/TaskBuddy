@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\PointTransaction;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\RfidCardStatus;
+use App\Services\RfidRegistration;
 use App\UserRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -105,9 +107,10 @@ class StudentController extends Controller
 
     public function show(Request $request, string $student): View
     {
-        $student = $request->user()->students()
-            ->with('studentProfile:id,user_id,student_number')
-            ->findOrFail($student, ['users.id', 'users.name', 'users.email']);
+        $student = $request->user()->students()->select('users.id', 'users.name', 'users.email')
+            ->with(['studentProfile:id,user_id,student_number', 'activeRfidCard:id,student_id,status'])
+            ->withCount(['rfidCards as pending_cards_count' => fn (Builder $cards) => $cards->where('status', RfidCardStatus::Pending)])
+            ->findOrFail($student);
 
         $teacher = $request->user();
         $pointsFromTeacher = PointTransaction::query()->earned()
@@ -118,9 +121,14 @@ class StudentController extends Controller
         return view('teacher.students.show', compact('student', 'pointsFromTeacher'));
     }
 
-    public function destroy(Request $request, string $student): RedirectResponse
+    public function destroy(Request $request, string $student, RfidRegistration $registration): RedirectResponse
     {
-        abort_unless($request->user()->students()->detach($student) === 1, 404);
+        DB::transaction(function () use ($request, $student, $registration): void {
+            $teacher = $request->user();
+            $student = User::query()->where('role', UserRole::Student)->lockForUpdate()->findOrFail($student);
+            abort_unless($teacher->students()->detach($student->id) === 1, 404);
+            $registration->invalidateRosterRequests($teacher, $student);
+        }, 3);
 
         return to_route('teacher.students.index')->with('status', 'Student removed from your roster.');
     }

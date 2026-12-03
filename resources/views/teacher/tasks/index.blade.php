@@ -1,60 +1,50 @@
-<x-dashboard-layout title="Tasks">
-    <section class="dashboard-hero mt-6 flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-warm-line p-5 sm:px-7"
-        aria-label="Task summary">
-        <dl class="grid grid-cols-2 gap-5 sm:gap-9">
-            <div>
-                <dt class="text-sm font-semibold text-muted">Your tasks</dt>
-                <dd class="mt-0.5 text-2xl leading-tight font-extrabold">{{ $total }}</dd>
-            </div>
-            <div>
-                <dt class="text-sm font-semibold text-muted">Student assignments</dt>
-                <dd class="mt-0.5 text-2xl leading-tight font-extrabold">{{ $assignmentCount }}</dd>
-            </div>
-        </dl>
-        <a href="{{ route('teacher.tasks.create') }}" class="button-primary">Create Task</a>
+<x-dashboard-layout title="Tasks" description="Create assignments, manage drafts, and track published work.">
+    <x-slot:actions><x-button :href="route('teacher.tasks.create')" icon="plus">Create Task</x-button></x-slot:actions>
+
+    <section class="mb-5 grid max-w-2xl gap-3 sm:grid-cols-2" aria-label="Task summary">
+        <x-stat-card label="Your tasks" :value="$total" icon="tasks" />
+        <x-stat-card label="Student assignments" :value="$assignmentCount" icon="users" tone="blue" />
     </section>
 
-    <section class="mt-6 overflow-hidden rounded-3xl border border-warm-line bg-white" aria-label="Your tasks">
-        <div class="border-b border-warm-line p-4 sm:p-5">
-            <form action="{{ route('teacher.tasks.index') }}" method="GET" class="flex flex-wrap items-end gap-2">
-                <div class="min-w-0 flex-1 basis-48">
+    <section class="space-y-4" aria-labelledby="task-list-heading">
+        <div class="surface dashboard-panel">
+            <h2 id="task-list-heading" class="panel-title">Assignment library</h2>
+            <p class="panel-caption">Deadlines are shown in Asia/Manila.</p>
+            <form action="{{ route('teacher.tasks.index') }}" method="GET" class="mt-4 flex flex-wrap items-end gap-2">
+                <div class="min-w-0 flex-1 basis-44">
                     <label for="task-search" class="sr-only">Search tasks</label>
                     <div class="field-shell">
+                        <x-icon name="search" />
                         <input id="task-search" name="search" type="search" value="{{ $search }}" maxlength="255" placeholder="Search by title or subject">
                     </div>
                 </div>
-                <div>
-                    <label for="task-status" class="sr-only">Task status</label>
-                    <select id="task-status" name="status" class="min-h-12 rounded-xl border border-warm-line bg-white px-3 text-sm font-bold
-                        focus-visible:outline-2 focus-visible:outline-orange">
-                        <option value="">All statuses</option>
-                        @foreach (\App\TaskStatus::cases() as $option)
-                            <option value="{{ $option->value }}" @selected($status === $option)>{{ $option->label() }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <button type="submit" class="button-secondary">Search</button>
+                <label for="task-status" class="sr-only">Task status</label>
+                <select id="task-status" name="status" class="min-h-12 max-w-full rounded-xl border border-warm-line bg-white px-3 text-sm font-bold">
+                    <option value="">All statuses</option>
+                    @foreach (\App\TaskStatus::cases() as $option)
+                        <option value="{{ $option->value }}" @selected($status === $option)>{{ $option->label() }}</option>
+                    @endforeach
+                </select>
+                <x-button type="submit" kind="secondary">Search</x-button>
                 @if ($search !== '' || $status !== null)
-                    <a class="button-secondary" href="{{ route('teacher.tasks.index') }}">Clear</a>
+                    <x-button :href="route('teacher.tasks.index')" kind="secondary">Clear</x-button>
                 @endif
             </form>
-            <p class="mt-3 text-sm text-muted">Deadlines are shown in Asia/Manila.</p>
             @if ($search !== '' || $status !== null)
-                <p role="status" class="mt-1 text-sm text-muted">{{ $tasks->total() }} {{ str('match')->plural($tasks->total()) }}</p>
+                <p role="status" class="mt-3 text-sm text-muted">{{ $tasks->total() }} {{ str('match')->plural($tasks->total()) }}</p>
             @endif
         </div>
 
-        <x-task-list :tasks="$tasks" :teacher="true">
-            <x-slot:empty>
-                @if ($total === 0)
-                    <h2 class="mt-4 text-lg font-extrabold">No tasks yet.</h2>
-                    <p class="mt-1 text-sm text-muted">Create a draft to prepare your first assignment.</p>
-                    <a href="{{ route('teacher.tasks.create') }}" class="button-primary mt-4">Create Task</a>
-                @else
-                    <h2 class="mt-4 text-lg font-extrabold">No tasks match these filters.</h2>
-                    <p class="mt-1 text-sm text-muted">Try a different title, subject, or status.</p>
-                @endif
-            </x-slot:empty>
-        </x-task-list>
+        @if ($total === 0)
+            <x-empty-state class="surface" title="No tasks yet."
+                message="Create a draft to prepare your first assignment.">
+                <x-button :href="route('teacher.tasks.create')" icon="plus">Create Task</x-button>
+            </x-empty-state>
+        @elseif ($tasks->total() === 0)
+            <x-empty-state class="surface" title="No tasks match these filters."
+                message="Try a different title, subject, or status." />
+        @else
+            <x-task-list :tasks="$tasks" :teacher="true" />
+        @endif
     </section>
 </x-dashboard-layout>

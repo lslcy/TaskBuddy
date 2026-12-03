@@ -3,12 +3,12 @@
         $selectedRole = old('role') === 'teacher' ? 'teacher' : 'student';
     @endphp
 
-    <main class="login-page grid min-h-svh place-items-center px-4 py-6 sm:px-8 sm:py-10">
-        <div class="login-card grid w-full max-w-5xl overflow-hidden rounded-4xl border border-white bg-white lg:grid-cols-[1fr_0.94fr]">
-            <section class="px-6 py-8 sm:px-14 sm:py-12 lg:px-15 lg:py-14" aria-label="Sign in">
+    <main class="login-page grid min-h-svh place-items-center px-3 py-4 sm:px-8 sm:py-8">
+        <div class="login-card grid w-full max-w-6xl overflow-hidden rounded-3xl border border-white bg-white lg:grid-cols-[1fr_1.04fr]">
+            <section class="px-5 py-7 sm:px-14 sm:py-11 xl:px-18 xl:py-12" aria-label="Sign in">
                 <header class="text-center">
                     <x-brand :tagline="true" :stacked="true" />
-                    <p class="mt-5 text-sm leading-relaxed text-muted sm:text-base">
+                    <p class="mt-4 text-sm leading-relaxed text-muted sm:text-base">
                         A smarter way to stay productive
                         <span class="block">— and get rewarded!</span>
                     </p>
@@ -19,7 +19,7 @@
 
                     <fieldset @error('role') aria-describedby="role-error" @enderror>
                         <legend class="mb-2 text-sm font-semibold">Sign in as</legend>
-                        <div class="grid grid-cols-2 gap-2 rounded-2xl bg-cream p-1.5">
+                        <div class="grid grid-cols-2 gap-2 rounded-2xl border border-warm-line bg-cream p-1.5">
                             @foreach (['teacher', 'student'] as $role)
                                 <label class="cursor-pointer">
                                     <input class="peer sr-only" type="radio" name="role" value="{{ $role }}"
@@ -72,10 +72,7 @@
                         @enderror
                     </div>
 
-                    <button type="submit" class="min-h-12 w-full rounded-xl bg-orange px-5 py-3 font-extrabold
-                        text-navy shadow-sm transition hover:bg-orange-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy">
-                        Sign in
-                    </button>
+                    <x-button class="min-h-12 w-full">Sign in</x-button>
                 </form>
             </section>
 
@@ -86,6 +83,10 @@
                 <span aria-hidden="true" class="mascot-spark mascot-spark-right"></span>
                 <img src="{{ asset('images/taskbuddy-robot.png') }}" alt="TaskBuddy robot holding a gold star"
                     width="1254" height="1254" class="relative h-44 w-44 object-contain sm:h-56 sm:w-56 lg:h-auto lg:w-[92%]">
+                <img src="{{ asset('images/taskbuddy-books.svg') }}" alt="" width="180" height="140"
+                    class="absolute bottom-[13%] left-[8%] w-[22%] max-w-30 -rotate-8 object-contain">
+                <img src="{{ asset('images/taskbuddy-coins.svg') }}" alt="" width="180" height="140"
+                    class="absolute top-[21%] right-[9%] w-[18%] max-w-25 rotate-12 object-contain">
             </figure>
         </div>
     </main>

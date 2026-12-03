@@ -19,12 +19,12 @@
                 <x-form-field name="password_confirmation" label="Confirm new password" type="password"
                     autocomplete="new-password" minlength="8" maxlength="72" />
 
-                <button type="submit" class="button-primary w-full">Save password</button>
+                <x-button type="submit" icon="lock" class="w-full">Save password</x-button>
             </form>
 
             <form action="{{ route('logout') }}" method="POST" class="mt-4 text-center">
                 @csrf
-                <button type="submit" class="button-secondary">Log out</button>
+                <x-button type="submit" kind="secondary">Log out</x-button>
             </form>
         </section>
     </main>

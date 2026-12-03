@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="226" viewBox="0 0 320 226" fill="none">
+  <defs>
+    <linearGradient id="card" x1="63" y1="56" x2="224" y2="187" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFBE63"/>
+      <stop offset="1" stop-color="#FF8A24"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="74" y1="82" x2="128" y2="129" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF3BC"/>
+      <stop offset="1" stop-color="#FFC447"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="168" cy="197" rx="106" ry="12" fill="#B96A1F" opacity=".13"/>
+  <circle cx="171" cy="112" r="85" fill="#FFF6E4" opacity=".7"/>
+  <circle cx="171" cy="112" r="103" stroke="#FFF6E4" stroke-width="2" opacity=".7"/>
+  <path d="M263 41v27m-13-14h26M55 159v20m-10-10h20" stroke="#E3982D" stroke-linecap="round" stroke-width="3"/>
+  <path d="M115 29v13m-7-6h14M273 164v17m-9-9h18" stroke="#FFF6E4" stroke-linecap="round" stroke-width="3"/>
+  <g transform="rotate(-12 154 120)">
+    <rect x="57" y="62" width="186" height="117" rx="19" fill="#263950"/>
+    <rect x="54" y="54" width="186" height="117" rx="19" fill="url(#card)" stroke="#1B293C" stroke-width="3"/>
+    <path d="M57 140c42 15 117-30 180-18v30a16 16 0 0 1-16 16H73a16 16 0 0 1-16-16z" fill="#DB6318" opacity=".25"/>
+    <rect x="73" y="82" width="53" height="42" rx="8" fill="url(#chip)" stroke="#A35B21" stroke-width="2"/>
+    <path d="M74 96h16l6 7-6 7H74m51-14h-16l-6 7 6 7h16m-25-28v13m0 17v12" stroke="#A35B21" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M78 145h40m-40 9h28" stroke="#88430F" stroke-linecap="round" stroke-width="3" opacity=".55"/>
+    <path d="m198 86 6 13 14 2-10 10 2 14-12-7-13 7 3-14-11-10 15-2 6-13Z" fill="#FFEEB4" stroke="#A75617" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <path d="M254 85c7 7 9 18 5 27m6-35c11 12 13 25 7 39m5-47c13 15 17 33 8 51" stroke="#34465E" stroke-linecap="round" stroke-width="3.5"/>
+</svg>

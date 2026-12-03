@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\SubmissionStatus;
 use App\TaskStatus;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,20 +16,27 @@ class TaskController extends Controller
     {
         $search = $request->query('search');
         $search = is_string($search) ? Str::limit(trim($search), 255, '') : '';
-        $assigned = $request->user()->assignedTasks();
+        $student = $request->user();
+        $status = $request->query('status');
+        $status = is_string($status) ? SubmissionStatus::tryFrom($status) : null;
+        $assigned = $student->assignedTasks();
         $total = $assigned->count();
+
+        if ($status !== null) {
+            $assigned->whereIn('tasks.id', $student->taskAssignments()->withSubmissionStatus($status)->select('task_id'));
+        }
 
         $tasks = $assigned->search($search)->with('teacher:id,name')
             ->orderBy('tasks.deadline_at')
             ->orderBy('tasks.id')
             ->paginate(12)
-            ->appends(['search' => $search]);
+            ->appends(['search' => $search, 'status' => $status?->value]);
 
-        $assignments = $request->user()->taskAssignments()->whereIn('task_id', $tasks->pluck('id'))
+        $assignments = $student->taskAssignments()->whereIn('task_id', $tasks->pluck('id'))
             ->with('latestSubmission:id,task_assignment_id,attempt_number,status')
             ->get()->keyBy('task_id');
 
-        return view('student.tasks.index', compact('tasks', 'search', 'total', 'assignments'));
+        return view('student.tasks.index', compact('tasks', 'search', 'status', 'total', 'assignments'));
     }
 
     public function show(Request $request, string $task): View
