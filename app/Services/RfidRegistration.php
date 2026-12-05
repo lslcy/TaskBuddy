@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 final class RfidRegistration
 {
-    public function __construct(private RfidUid $uids) {}
+    public function __construct(private RfidUid $uids, private Redemptions $redemptions) {}
 
     public function requestCard(User $teacher, int $studentId, string $uid, ?string $label): RfidCard
     {
@@ -155,6 +155,7 @@ final class RfidRegistration
         $card->revoked_at = now('UTC');
         $card->revocation_reason = $reason;
         $card->saveOrFail();
+        $this->redemptions->invalidateCard($card, $actor);
         $this->record($card, $actor, $type, $metadata);
     }
 

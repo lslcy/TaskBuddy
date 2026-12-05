@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\InventoryMovementType;
 use App\Models\DispenserCompartment;
 use App\Models\Reward;
+use App\Services\Redemptions;
 use App\Services\RewardInventory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ class CompartmentController extends Controller
         return view('teacher.rewards.compartment', compact('compartment', 'rewards'));
     }
 
-    public function update(Request $request, string $code, RewardInventory $inventory): RedirectResponse
+    public function update(Request $request, string $code, RewardInventory $inventory, Redemptions $redemptions): RedirectResponse
     {
         $input = $request->validate([
             'reward_id' => ['nullable', 'integer', 'min:1', Rule::exists(Reward::class, 'id')],
@@ -31,6 +32,7 @@ class CompartmentController extends Controller
             'is_enabled' => ['required', 'boolean'],
         ]);
 
+        $redemptions->expireDue();
         $inventory->configure(
             $request->user(),
             $code,
@@ -51,7 +53,7 @@ class CompartmentController extends Controller
         return view('teacher.rewards.stock', compact('compartment', 'type'));
     }
 
-    public function record(Request $request, string $code, RewardInventory $inventory): RedirectResponse
+    public function record(Request $request, string $code, RewardInventory $inventory, Redemptions $redemptions): RedirectResponse
     {
         $input = $request->validate([
             'type' => ['required', Rule::in(['restock', 'adjustment'])],
@@ -59,6 +61,7 @@ class CompartmentController extends Controller
             'reason' => ['nullable', 'required_if:type,adjustment', 'string', 'max:500'],
         ]);
 
+        $redemptions->expireDue();
         $inventory->record($request->user(), $code, InventoryMovementType::from($input['type']), (int) $input['quantity_delta'], $input['reason'] ?? null);
 
         return to_route('teacher.rewards.index')->with('status', "Stock change recorded for compartment {$code}.");

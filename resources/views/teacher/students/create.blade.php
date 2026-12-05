@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Add Student" description="Create a student account and add it to your roster.">
+<x-dashboard-layout title="Add Student">
     <form action="{{ route('teacher.students.store') }}" method="POST"
         class="max-w-3xl space-y-4">
         @csrf
@@ -6,7 +6,8 @@
         <x-form-section title="Student information" icon="profile">
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-form-field name="name" label="Full name" autocomplete="name" maxlength="255" />
-                <x-form-field name="student_number" label="Student number" maxlength="64" />
+                <x-form-field name="student_number" label="Student number" maxlength="6" inputmode="numeric"
+                    pattern="[0-9]{1,6}" hint="Use up to six digits." />
                 <div class="sm:col-span-2"><x-form-field name="email" label="Email address" type="email" autocomplete="off" maxlength="255" /></div>
             </div>
         </x-form-section>

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-#[Fillable(['reward_id', 'actor_id', 'type', 'quantity_delta', 'stock_before', 'stock_after', 'reason', 'metadata'])]
+#[Fillable(['reward_id', 'redemption_id', 'actor_id', 'type', 'quantity_delta', 'stock_before', 'stock_after', 'reason', 'metadata'])]
 class InventoryMovement extends Model
 {
     /** @use HasFactory<InventoryMovementFactory> */

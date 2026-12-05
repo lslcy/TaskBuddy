@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Teacher dashboard" description="Your classroom at a glance.">
+<x-dashboard-layout title="Teacher dashboard">
     <x-slot:actions>
         <x-button :href="route('teacher.students.create')" kind="secondary" icon="users">Add Student</x-button>
     </x-slot:actions>

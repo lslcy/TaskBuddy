@@ -56,6 +56,12 @@ class PointTransaction extends Model
         return $this->belongsTo(TaskAssignment::class, 'task_assignment_id');
     }
 
+    /** @return BelongsTo<Redemption, $this> */
+    public function redemption(): BelongsTo
+    {
+        return $this->belongsTo(Redemption::class);
+    }
+
     /** @param Builder<PointTransaction> $query */
     public function scopeEarned(Builder $query): void
     {

@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Reward Inventory" description="View the shared reward catalog and recorded dispenser stock.">
+<x-dashboard-layout title="Reward Inventory">
     <x-slot:actions>
         <div class="flex flex-wrap gap-2">
             <x-button :href="route('teacher.rewards.history')" kind="secondary" icon="history">Inventory History</x-button>
@@ -52,6 +52,7 @@
                         @if ($compartment->capacity)
                             <progress class="progress-track mt-2" value="{{ $compartment->stock_quantity }}" max="{{ $compartment->capacity }}"
                                 aria-label="Compartment {{ $compartment->code }} stock"></progress>
+                            <p class="mt-2 text-xs text-muted">{{ $compartment->reserved_quantity }} reserved · {{ $compartment->availableQuantity() }} available</p>
                         @endif
                         @if ($compartment->isLowStock())
                             <span class="inventory-pill tone-orange mt-2">Low stock</span>

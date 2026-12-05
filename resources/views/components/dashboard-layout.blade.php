@@ -1,4 +1,4 @@
-@props(['title', 'description' => null])
+@props(['title'])
 
 @php
     $user = auth()->user();
@@ -12,16 +12,18 @@
         ['Approvals', 'approval', 'teacher.approvals.index', 'teacher.approvals.*'],
         ['RFID Management', 'card', 'teacher.rfid.index', 'teacher.rfid.*'],
         ['Reward Inventory', 'gift', 'teacher.rewards.index', 'teacher.rewards.*'],
+        ['Redemptions', 'history', 'teacher.redemptions.index', 'teacher.redemptions.*'],
     ] : [
         ['My Tasks', 'tasks', 'student.tasks.index', 'student.tasks.*'],
         ['My Points', 'star', 'student.points.index', 'student.points.*'],
         ['My RFID Card', 'card', 'student.rfid.index', 'student.rfid.*'],
         ['Rewards Store', 'gift', 'student.rewards.index', 'student.rewards.*'],
+        ['My Redemptions', 'history', 'student.redemptions.index', 'student.redemptions.*'],
     ]);
     $futureLinks = $isTeacher ? [
-        ['Redemption history', 'history'], ['Dispenser', 'dispenser'], ['Settings', 'settings'],
+        ['Dispenser', 'dispenser'], ['Settings', 'settings'],
     ] : [
-        ['Redemption history', 'history'], ['Profile', 'profile'],
+        ['Profile', 'profile'],
     ];
     $section = null;
     foreach ($links as [$label, $icon, $destination, $pattern]) {
@@ -96,7 +98,7 @@
         </aside>
 
         <main id="dashboard-content" class="mx-auto w-full min-w-0 max-w-7xl px-4 pt-5 pb-10 sm:px-7 sm:pt-7 lg:px-6 xl:px-9">
-            <x-page-header :title="$title" :section="$section" :description="$description">
+            <x-page-header :title="$title" :section="$section">
                 <x-slot:actions>{{ $actions ?? '' }}</x-slot:actions>
             </x-page-header>
             @if (session('status'))

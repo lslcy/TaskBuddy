@@ -1,5 +1,4 @@
-<x-dashboard-layout :title="$reward ? 'Edit Reward' : 'Create Reward'"
-    description="Set the reward’s price and presentation. Assign it to a compartment from the inventory dashboard.">
+<x-dashboard-layout :title="$reward ? 'Edit Reward' : 'Create Reward'">
     @php
         $description = old('description', $reward?->description);
         $active = old('is_active', $reward?->is_active ? '1' : '0');

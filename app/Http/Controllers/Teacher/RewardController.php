@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\InventoryMovementType;
 use App\Models\DispenserCompartment;
 use App\Models\InventoryMovement;
+use App\Models\Redemption;
 use App\Models\Reward;
+use App\Services\Redemptions;
 use App\Services\RewardImages;
 use App\Services\RewardInventory;
 use Illuminate\Contracts\View\View;
@@ -16,12 +18,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class RewardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, Redemptions $redemptions): View
     {
+        $redemptions->expireDue();
         $compartments = DispenserCompartment::query()->with('reward')->orderBy('code')->get();
         $enabled = $compartments->where('is_enabled', true);
         $stats = [
@@ -62,8 +66,9 @@ class RewardController extends Controller
         return to_route('teacher.rewards.index')->with('status', 'Reward created.');
     }
 
-    public function update(Request $request, Reward $reward, RewardImages $images): RedirectResponse
+    public function update(Request $request, Reward $reward, RewardImages $images, Redemptions $redemptions): RedirectResponse
     {
+        $redemptions->expireDue();
         $this->save($request, $images, $reward);
 
         return to_route('teacher.rewards.index')->with('status', 'Reward details updated.');
@@ -105,6 +110,9 @@ class RewardController extends Controller
         try {
             $previousImage = DB::transaction(function () use ($request, $reward, $input, $newImage): ?string {
                 $saved = $reward === null ? new Reward : Reward::query()->lockForUpdate()->findOrFail($reward->id);
+                if ($saved->is_active && ! $input['is_active'] && Redemption::query()->where('reward_id', $saved->id)->holding()->exists()) {
+                    throw ValidationException::withMessages(['is_active' => 'Resolve outstanding redemptions before deactivating this reward.']);
+                }
                 $saved->fill($input);
                 if ($reward === null) {
                     $saved->creator()->associate($request->user());

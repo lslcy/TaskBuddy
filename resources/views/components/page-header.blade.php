@@ -1,4 +1,4 @@
-@props(['title', 'section' => null, 'description' => null])
+@props(['title', 'section' => null])
 
 <header class="page-header">
     <nav aria-label="Breadcrumb" class="breadcrumbs">
@@ -11,12 +11,7 @@
         <span aria-current="page">{{ $title }}</span>
     </nav>
     <div class="flex flex-wrap items-end justify-between gap-4">
-        <div class="min-w-0">
-            <h1>{{ $title }}</h1>
-            @if ($description)
-                <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-muted">{{ $description }}</p>
-            @endif
-        </div>
+        <h1 class="min-w-0">{{ $title }}</h1>
         {{ $actions ?? '' }}
     </div>
 </header>

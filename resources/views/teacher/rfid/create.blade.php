@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Register RFID card" description="Choose a roster student and enter the physical card’s UID.">
+<x-dashboard-layout title="Register RFID card">
     @php
         $selection = old('student_id', $selected);
         $selection = is_string($selection) || is_int($selection) ? (string) $selection : null;

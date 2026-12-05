@@ -5,11 +5,13 @@ namespace App\Services;
 use App\InventoryMovementType;
 use App\Models\DispenserCompartment;
 use App\Models\InventoryMovement;
+use App\Models\Redemption;
 use App\Models\Reward;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 final class RewardInventory
 {
@@ -22,6 +24,10 @@ final class RewardInventory
         return DB::transaction(function () use ($actor, $code, $rewardId, $capacity, $threshold, $enabled): DispenserCompartment {
             $compartment = $this->lockCompartment($code);
             $stock = $compartment->stock_quantity;
+
+            if ($compartment->reserved_quantity > 0 && (! $enabled || $compartment->reward_id !== $rewardId)) {
+                throw ValidationException::withMessages(['is_enabled' => 'Resolve outstanding redemptions before disabling or reassigning this compartment.']);
+            }
 
             if ($stock > 0 && $compartment->reward_id !== $rewardId) {
                 throw ValidationException::withMessages(['reward_id' => 'Reconcile recorded stock to zero before changing the assigned reward.']);
@@ -76,7 +82,8 @@ final class RewardInventory
         Gate::forUser($actor)->authorize('manage-inventory');
 
         $reason = trim($reason ?? '');
-        if ($type === InventoryMovementType::Configuration || $delta === 0 || abs($delta) > self::MAX_QUANTITY
+        if (! in_array($type, [InventoryMovementType::Restock, InventoryMovementType::Adjustment], true)
+            || $delta === 0 || abs($delta) > self::MAX_QUANTITY
             || ($type === InventoryMovementType::Restock && $delta < 0)) {
             throw ValidationException::withMessages(['quantity_delta' => 'Enter a positive restock or a nonzero stock correction.']);
         }
@@ -96,6 +103,9 @@ final class RewardInventory
             if ($after < 0 || $after > $compartment->capacity) {
                 throw ValidationException::withMessages(['quantity_delta' => 'Recorded stock must stay between zero and the compartment capacity.']);
             }
+            if ($after < $compartment->reserved_quantity) {
+                throw ValidationException::withMessages(['quantity_delta' => 'Recorded stock cannot be reduced below the quantity held for redemptions.']);
+            }
 
             $compartment->stock_quantity = $after;
             $compartment->saveOrFail();
@@ -111,6 +121,32 @@ final class RewardInventory
                 'metadata' => ['reward_name' => $reward->name, 'capacity' => $compartment->capacity],
             ]);
         }, 3);
+    }
+
+    /** The caller holds the compartment and redemption locks inside the settlement transaction. */
+    public function dispenseReserved(DispenserCompartment $compartment, Redemption $redemption, ?User $actor): InventoryMovement
+    {
+        if (DB::transactionLevel() === 0 || $compartment->id !== $redemption->compartment_id
+            || $compartment->reward_id !== $redemption->reward_id || $compartment->reserved_quantity < 1) {
+            throw new LogicException('The locked compartment does not contain the redemption hold.');
+        }
+
+        $before = $compartment->stock_quantity;
+        $compartment->stock_quantity--;
+        $compartment->reserved_quantity--;
+        $compartment->saveOrFail();
+
+        return $compartment->movements()->create([
+            'redemption_id' => $redemption->id,
+            'reward_id' => $redemption->reward_id,
+            'actor_id' => $actor?->id ?? $redemption->student_id,
+            'type' => InventoryMovementType::Redemption,
+            'quantity_delta' => -1,
+            'stock_before' => $before,
+            'stock_after' => $compartment->stock_quantity,
+            'reason' => 'Confirmed reward delivery.',
+            'metadata' => ['reward_name' => $redemption->reward_name_snapshot, 'system' => $actor === null],
+        ]);
     }
 
     private function lockCompartment(string $code): DispenserCompartment

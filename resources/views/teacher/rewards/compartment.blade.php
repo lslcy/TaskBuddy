@@ -1,5 +1,4 @@
-<x-dashboard-layout :title="'Configure Compartment '.$compartment->code"
-    description="Assign a reward, enter measured capacity, and set the compartment’s status.">
+<x-dashboard-layout :title="'Configure Compartment '.$compartment->code">
     @php
         $selection = old('reward_id', $compartment->reward_id);
         $selectedId = is_int($selection) || is_string($selection) ? (string) $selection : '';

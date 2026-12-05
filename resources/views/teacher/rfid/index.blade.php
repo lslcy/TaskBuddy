@@ -1,4 +1,4 @@
-<x-dashboard-layout title="RFID Management" description="Request cards for your roster and track student confirmations.">
+<x-dashboard-layout title="RFID Management">
     <x-slot:actions>
         <x-button :href="route('teacher.rfid.create')" icon="plus">Register Card</x-button>
     </x-slot:actions>

@@ -7,6 +7,7 @@ use App\Models\Submission;
 use App\Models\Task;
 use App\Models\TaskAssignment;
 use App\RfidCardStatus;
+use App\Services\Redemptions;
 use App\SubmissionStatus;
 use App\TaskStatus;
 use Illuminate\Contracts\View\View;
@@ -42,9 +43,10 @@ class DashboardController extends Controller
         return view('dashboard.teacher', compact('taskCount', 'studentCount', 'taskStatuses', 'awardedPoints', 'upcoming', 'counts', 'activity', 'recent'));
     }
 
-    public function student(Request $request): View
+    public function student(Request $request, Redemptions $redemptions): View
     {
         $student = $request->user();
+        $redemptions->expireDue($student->id);
         $now = now('UTC')->format('Y-m-d H:i:s.u');
         $assignments = $student->taskAssignments()
             ->whereHas('task', fn (Builder $task) => $task->whereIn('status', [TaskStatus::Published, TaskStatus::Closed]));
@@ -61,14 +63,14 @@ class DashboardController extends Controller
             ->whereNotIn('tasks.id', (clone $assignments)->withSubmissionStatus(SubmissionStatus::Approved)->select('task_id'));
         $activeCount = (clone $active)->count();
         $upcoming = $active->with('teacher:id,name')->orderBy('tasks.deadline_at')->orderBy('tasks.id')->limit(4)->get();
-        $wallet = $student->pointWallet;
-        $pointBalance = $wallet?->balance ?? 0;
+        $wallet = $student->pointWallet()->first();
+        $pointBalance = $wallet?->availableBalance() ?? 0;
         $recentPoints = $wallet?->transactions()->earned()->with('assignment.task:id,title')->latest('id')->limit(4)->get()
             ?? collect();
         $hasActiveCard = $student->activeRfidCard()->exists();
         $pendingCards = $student->rfidCards()->where('status', RfidCardStatus::Pending)->count();
 
-        return view('dashboard.student', compact('taskCount', 'counts', 'activeCount', 'upcoming', 'pointBalance', 'recentPoints', 'hasActiveCard', 'pendingCards'));
+        return view('dashboard.student', compact('taskCount', 'counts', 'activeCount', 'upcoming', 'pointBalance', 'wallet', 'recentPoints', 'hasActiveCard', 'pendingCards'));
     }
 
     /**

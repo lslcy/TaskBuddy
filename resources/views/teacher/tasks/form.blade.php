@@ -8,7 +8,7 @@
     $previewMax = old('maximum_points', $task?->maximum_points);
 @endphp
 
-<x-dashboard-layout :title="$editing ? 'Edit Draft' : 'Create Task'" description="Prepare an assignment for your class. Students receive it when you publish.">
+<x-dashboard-layout :title="$editing ? 'Edit Draft' : 'Create Task'">
     <form method="POST" action="{{ $editing ? route('teacher.tasks.update', $task) : route('teacher.tasks.store') }}"
         class="max-w-4xl space-y-4">
         @csrf

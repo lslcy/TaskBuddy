@@ -1,5 +1,4 @@
-<x-dashboard-layout :title="'Record Stock · Compartment '.$compartment->code"
-    description="Log a refill or correct recorded stock after counting the compartment.">
+<x-dashboard-layout :title="'Record Stock · Compartment '.$compartment->code">
     @php
         $operation = old('type', $type->value) === 'adjustment' ? 'adjustment' : 'restock';
         $reason = old('reason');

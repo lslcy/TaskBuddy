@@ -15,7 +15,7 @@ class StudentProfileFactory extends Factory
     {
         return [
             'user_id' => User::factory()->state(['role' => UserRole::Student]),
-            'student_number' => fake()->unique()->numerify('00######'),
+            'student_number' => fake()->unique()->numerify('######'),
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\RfidCardStatus;
+use App\Services\Redemptions;
 use App\Services\RfidRegistration;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -13,18 +14,20 @@ class RfidController extends Controller
 {
     public const PASSWORD_TIMEOUT = 300;
 
-    public function index(Request $request): View
+    public function index(Request $request, Redemptions $redemptions): View
     {
         $student = $request->user();
+        $redemptions->expireDue($student->id);
         $active = $student->activeRfidCard()->first();
         $pending = $student->rfidCards()->where('status', RfidCardStatus::Pending)
             ->with('registrar:id,name')->latest('id')->paginate(5, pageName: 'request_page');
         $history = $student->rfidCards()->with(['events' => fn ($events) => $events->with('actor:id,name')->orderBy('id')])
             ->latest('id')->paginate(8, pageName: 'card_page');
-        $balance = $student->pointWallet?->balance ?? 0;
+        $wallet = $student->pointWallet()->first();
+        $balance = $wallet?->availableBalance() ?? 0;
         $passwordConfirmed = (int) $request->session()->get('auth.password_confirmed_at', 0) >= now()->timestamp - self::PASSWORD_TIMEOUT;
 
-        return view('student.rfid.index', compact('active', 'pending', 'history', 'balance', 'passwordConfirmed'));
+        return view('student.rfid.index', compact('active', 'pending', 'history', 'balance', 'wallet', 'passwordConfirmed'));
     }
 
     public function password(): View

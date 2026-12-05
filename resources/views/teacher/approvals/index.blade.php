@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Approvals" description="Review student work, leave feedback, and approve completed assignments.">
+<x-dashboard-layout title="Approvals">
     <section class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Submission attempt totals">
         @foreach (\App\SubmissionStatus::cases() as $option)
             @php([$icon, $tone] = match ($option) {

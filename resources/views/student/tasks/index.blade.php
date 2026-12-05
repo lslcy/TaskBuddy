@@ -1,4 +1,4 @@
-<x-dashboard-layout title="My Tasks" description="Find assignments, check deadlines, and submit your work.">
+<x-dashboard-layout title="My Tasks">
 
     <section class="mb-5 grid max-w-2xl gap-3 sm:grid-cols-2" aria-label="Task summary">
         <x-stat-card label="Assigned tasks" :value="$total" icon="tasks" />

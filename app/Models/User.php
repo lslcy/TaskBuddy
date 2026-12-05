@@ -106,4 +106,10 @@ class User extends Authenticatable
     {
         return $this->hasOne(RfidCard::class, 'student_id')->where('status', RfidCardStatus::Active);
     }
+
+    /** @return HasMany<Redemption, $this> */
+    public function redemptions(): HasMany
+    {
+        return $this->hasMany(Redemption::class, 'student_id');
+    }
 }

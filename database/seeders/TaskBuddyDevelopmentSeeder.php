@@ -28,7 +28,7 @@ class TaskBuddyDevelopmentSeeder extends Seeder
                 $password = Str::password(20, symbols: false);
 
                 return [
-                    'name' => 'Demo '.ucfirst($role->value),
+                    'name' => ucfirst($role->value),
                     'role' => $role,
                     'password' => $password,
                 ];
@@ -52,7 +52,7 @@ class TaskBuddyDevelopmentSeeder extends Seeder
         }
 
         DB::transaction(function () use ($teacher, $student): void {
-            $student->studentProfile()->firstOrCreate([], ['student_number' => '00000001']);
+            $student->studentProfile()->firstOrCreate([], ['student_number' => '000001']);
             $student->pointWallet()->firstOrCreate();
             $teacher->students()->syncWithoutDetaching([$student->getKey()]);
         });

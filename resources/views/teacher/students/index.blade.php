@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Students" description="Manage your class roster and view student profiles.">
+<x-dashboard-layout title="Students">
     <x-slot:actions>
         <x-button :href="route('teacher.students.create')" icon="plus">Add Student</x-button>
     </x-slot:actions>

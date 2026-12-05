@@ -1,9 +1,9 @@
-<x-dashboard-layout title="Student dashboard" description="Your tasks, progress, and points in one place.">
+<x-dashboard-layout title="Student dashboard">
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <x-welcome-banner>
             <x-button :href="route('student.tasks.index')" icon="tasks" class="mt-4">View My Tasks</x-button>
         </x-welcome-banner>
-        <x-wallet-card :balance="$pointBalance" :href="route('student.points.index')" />
+        <x-wallet-card :balance="$pointBalance" :posted="$wallet?->balance ?? 0" :reserved="$wallet?->reserved_points ?? 0" :href="route('student.points.index')" />
     </div>
 
     <section class="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Assignment statistics">

@@ -13,12 +13,17 @@ class PointWallet extends Model
     /** @use HasFactory<PointWalletFactory> */
     use HasFactory;
 
-    protected $attributes = ['balance' => 0];
+    protected $attributes = ['balance' => 0, 'reserved_points' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['balance' => 'integer'];
+        return ['balance' => 'integer', 'reserved_points' => 'integer'];
+    }
+
+    public function availableBalance(): int
+    {
+        return $this->balance - $this->reserved_points;
     }
 
     /** @return BelongsTo<User, $this> */

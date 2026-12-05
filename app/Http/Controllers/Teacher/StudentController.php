@@ -62,10 +62,11 @@ class StudentController extends Controller
 
         $input = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'student_number' => ['bail', 'required', 'string', 'max:64', Rule::unique(StudentProfile::class)],
+            'student_number' => ['bail', 'required', 'string', 'regex:/\A[0-9]{1,6}\z/', Rule::unique(StudentProfile::class)],
             'email' => ['bail', 'required', 'string', 'email', 'max:255', Rule::unique(User::class)],
             'password' => ['bail', 'required', 'string', 'confirmed', 'min:8', 'regex:/\A[^\x00]{1,72}\z/'],
         ], [
+            'student_number.regex' => 'Use up to six digits for the student number.',
             'password.regex' => 'Use a password of up to 72 bytes without null characters.',
         ]);
 

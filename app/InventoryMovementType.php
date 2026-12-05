@@ -7,6 +7,7 @@ enum InventoryMovementType: string
     case Restock = 'restock';
     case Adjustment = 'adjustment';
     case Configuration = 'configuration';
+    case Redemption = 'redemption';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum InventoryMovementType: string
             self::Restock => 'Restock',
             self::Adjustment => 'Stock correction',
             self::Configuration => 'Configuration',
+            self::Redemption => 'Redemption',
         };
     }
 
@@ -23,6 +25,7 @@ enum InventoryMovementType: string
             self::Restock => 'green',
             self::Adjustment => 'orange',
             self::Configuration => 'blue',
+            self::Redemption => 'purple',
         };
     }
 }

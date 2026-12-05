@@ -1,21 +1,32 @@
-<x-dashboard-layout title="Rewards Store" description="See what’s available and what you can afford with your points.">
+<x-dashboard-layout title="Rewards Store">
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <section class="store-hero" aria-labelledby="store-hero-heading">
             <div class="store-hero-copy">
                 <span class="icon-tile tone-orange"><x-icon name="gift" /></span>
                 <h2 id="store-hero-heading" class="mt-3 text-2xl font-extrabold sm:text-3xl">Find your next reward</h2>
-                <p class="panel-caption">Browse the classroom dispenser’s recorded stock. Physical redemption arrives in the next phase.</p>
+                <p class="panel-caption">Reserve a reward with your points. Physical collection opens after the ESP32 integration.</p>
             </div>
             <img src="{{ asset('images/taskbuddy-reward.svg') }}" alt="" width="320" height="220" class="store-hero-art">
         </section>
-        <x-wallet-card :balance="$balance" :href="route('student.points.index')" />
+        <x-wallet-card :balance="$balance" :posted="$wallet?->balance ?? 0" :reserved="$wallet?->reserved_points ?? 0" :href="route('student.points.index')" />
     </div>
+
+    @if ($activeReservation)
+        <section class="surface dashboard-panel mt-4 flex flex-wrap items-center gap-3">
+            <span class="icon-tile tone-orange"><x-icon name="history" /></span>
+            <div class="min-w-0 flex-1 basis-40">
+                <h2 class="font-extrabold">Active redemption</h2>
+                <p class="panel-caption wrap-anywhere">{{ $activeReservation->reward_name_snapshot }} · {{ $activeReservation->status->label() }}</p>
+            </div>
+            <x-button :href="route('student.redemptions.show', $activeReservation->reference)" kind="secondary">View reservation</x-button>
+        </section>
+    @endif
 
     <section class="surface dashboard-panel mt-4 flex flex-wrap items-center gap-3" aria-labelledby="store-rfid-heading">
         <span class="icon-tile tone-blue"><x-icon name="card" /></span>
         <div class="min-w-0 flex-1 basis-40">
             <h2 id="store-rfid-heading" class="font-extrabold">My RFID Card</h2>
-            <p class="panel-caption">Physical redemption will require an active card.</p>
+            <p class="panel-caption">An active RFID card is required to reserve a reward.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <x-rfid-status :status="$cardStatus" />
@@ -51,8 +62,9 @@
                 @foreach ($listings as $listing)
                     @php
                         $reward = $listing->reward;
-                        $status = $listing->stock_quantity === 0 ? 'Out of stock' : ($balance >= $reward->points_cost ? 'Affordable' : 'Insufficient points');
-                        $tone = $listing->stock_quantity === 0 ? 'red' : ($balance >= $reward->points_cost ? 'green' : 'gold');
+                        $available = $listing->availableQuantity();
+                        $status = $available === 0 ? 'Out of stock' : ($balance >= $reward->points_cost ? 'Affordable' : 'Insufficient points');
+                        $tone = $available === 0 ? 'red' : ($balance >= $reward->points_cost ? 'green' : 'gold');
                     @endphp
                     <li class="surface reward-product">
                         <div class="store-product-image"><x-reward-image :reward="$reward" /></div>
@@ -66,7 +78,12 @@
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-warm-line p-4">
                             <span class="flex items-center gap-1.5 text-sm font-extrabold"><x-icon name="star" class="size-4.5 text-orange-deep" /> {{ number_format($reward->points_cost) }} points</span>
-                            <span class="text-xs font-semibold text-muted">{{ $listing->stock_quantity }} recorded</span>
+                            <span class="text-xs font-semibold text-muted">{{ $available }} available</span>
+                        </div>
+                        <div class="px-4 pb-3">
+                            <x-button :href="route('student.redemptions.create', $listing->code)" :kind="$available && $balance >= $reward->points_cost && $cardStatus && ! $activeReservation ? 'primary' : 'secondary'" class="w-full">
+                                {{ $available && $balance >= $reward->points_cost && $cardStatus && ! $activeReservation ? 'Reserve reward' : 'View reward' }}
+                            </x-button>
                         </div>
                     </li>
                 @endforeach

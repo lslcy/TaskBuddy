@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\StudentPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RewardImageController;
 use App\Http\Controllers\Student\PointsController;
+use App\Http\Controllers\Student\RedemptionController as StudentRedemptionController;
 use App\Http\Controllers\Student\RewardsController;
 use App\Http\Controllers\Student\RfidController as StudentRfidController;
 use App\Http\Controllers\Student\SubmissionController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Student\TaskController as StudentTaskController;
 use App\Http\Controllers\SubmissionAttachmentController;
 use App\Http\Controllers\Teacher\ApprovalController;
 use App\Http\Controllers\Teacher\CompartmentController;
+use App\Http\Controllers\Teacher\RedemptionController as TeacherRedemptionController;
 use App\Http\Controllers\Teacher\RewardController;
 use App\Http\Controllers\Teacher\RfidController as TeacherRfidController;
 use App\Http\Controllers\Teacher\StudentController;
@@ -34,6 +36,13 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:teacher')->prefix('teacher')->name('teacher.')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'teacher'])->name('dashboard');
+
+        Route::prefix('redemptions')->name('redemptions.')->controller(TeacherRedemptionController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{reference}', 'show')->whereUuid('reference')->name('show');
+            Route::post('/{reference}/reconcile', 'reconcile')->whereUuid('reference')
+                ->middleware(['can:manage-inventory', 'throttle:redemption-change'])->name('reconcile');
+        });
 
         Route::prefix('rewards')->name('rewards.')->group(function (): void {
             Route::get('/', [RewardController::class, 'index'])->name('index');
@@ -101,6 +110,16 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/dashboard', [DashboardController::class, 'student'])->name('dashboard');
             Route::get('/points', PointsController::class)->name('points.index');
             Route::get('/rewards', RewardsController::class)->name('rewards.index');
+            Route::get('/rewards/{code}/reserve', [StudentRedemptionController::class, 'create'])
+                ->where('code', '[A-D]')->name('redemptions.create');
+            Route::post('/rewards/{code}/reserve', [StudentRedemptionController::class, 'store'])
+                ->where('code', '[A-D]')->middleware('throttle:redemption-change')->name('redemptions.store');
+            Route::prefix('redemptions')->name('redemptions.')->controller(StudentRedemptionController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{reference}', 'show')->whereUuid('reference')->name('show');
+                Route::post('/{reference}/cancel', 'cancel')->whereUuid('reference')
+                    ->middleware('throttle:redemption-change')->name('cancel');
+            });
 
             Route::prefix('rfid')->name('rfid.')->controller(StudentRfidController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');

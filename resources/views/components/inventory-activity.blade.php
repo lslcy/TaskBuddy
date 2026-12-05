@@ -15,7 +15,7 @@
                         <p class="text-sm font-extrabold wrap-anywhere">{{ $movement->type->label() }} · Compartment {{ $movement->compartment->code }}</p>
                         @if ($rewardName)<p class="mt-0.5 text-sm text-muted wrap-anywhere">{{ $rewardName }}</p>@endif
                         <p class="mt-1 text-xs text-muted wrap-anywhere">
-                            {{ $movement->actor->name }} · <time datetime="{{ $time->toIso8601String() }}">{{ $time->format('M j, Y g:i A') }}</time>
+                            {{ ($details['system'] ?? false) ? 'System' : $movement->actor->name }} · <time datetime="{{ $time->toIso8601String() }}">{{ $time->format('M j, Y g:i A') }}</time>
                         </p>
                     </div>
                     @if ($movement->quantity_delta !== 0)

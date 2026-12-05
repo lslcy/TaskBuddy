@@ -32,6 +32,7 @@ class StudentManagementTest extends TestCase
         $this->actingAs($teacher)
             ->get(route('teacher.students.create'))
             ->assertOk()
+            ->assertSee('maxlength="6"', false)
             ->assertSee('Temporary password');
 
         $response = $this->post(route('teacher.students.store'), array_replace($input, [
@@ -46,7 +47,7 @@ class StudentManagementTest extends TestCase
         $this->assertTrue($student->must_change_password);
         $this->assertNotSame($input['password'], $student->password);
         $this->assertTrue(Hash::check($input['password'], $student->password));
-        $this->assertSame('0000421', $student->studentProfile->student_number);
+        $this->assertSame('000421', $student->studentProfile->student_number);
         $this->assertTrue($teacher->students()->findOrFail($student->id)->is($student));
         $this->assertTrue($student->teachers()->firstOrFail()->is($teacher));
 
@@ -143,25 +144,39 @@ class StudentManagementTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => $input['email']]);
     }
 
+    public function test_registration_rejects_student_numbers_over_six_digits_or_with_letters(): void
+    {
+        $this->actingAs($this->teacher())->from(route('teacher.students.create'));
+
+        foreach (['0000421', '0042A1'] as $number) {
+            $input = $this->studentInput(['student_number' => $number]);
+            $this->post(route('teacher.students.store'), $input)
+                ->assertRedirect(route('teacher.students.create'))
+                ->assertSessionHasErrors(['student_number' => 'Use up to six digits for the student number.']);
+
+            $this->assertDatabaseMissing('users', ['email' => $input['email']]);
+        }
+    }
+
     public function test_registration_rejects_duplicate_email_and_student_number_without_enrolling_existing_accounts(): void
     {
         $teacher = $this->teacher();
         $otherTeacher = $this->teacher();
-        $profile = StudentProfile::factory()->create(['student_number' => '0000421']);
+        $profile = StudentProfile::factory()->create(['student_number' => '000421']);
         $otherTeacher->students()->attach($profile->user);
         $originalPassword = $profile->user->password;
 
         $this->actingAs($teacher)->from(route('teacher.students.create'))
             ->post(route('teacher.students.store'), $this->studentInput([
                 'email' => strtoupper($profile->user->email),
-                'student_number' => '0000714',
+                'student_number' => '000714',
             ]))->assertSessionHasErrors('email');
 
         $input = $this->studentInput();
         $this->post(route('teacher.students.store'), $input)->assertSessionHasErrors('student_number');
 
         $this->assertSame($originalPassword, $profile->user->fresh()->password);
-        $this->assertSame('0000421', $profile->fresh()->student_number);
+        $this->assertSame('000421', $profile->fresh()->student_number);
         $this->assertDatabaseMissing('users', ['email' => $input['email']]);
         $this->assertDatabaseMissing('teacher_student', ['teacher_id' => $teacher->id]);
         $this->assertDatabaseHas('teacher_student', [
@@ -315,7 +330,7 @@ class StudentManagementTest extends TestCase
 
         $this->assertSame($teacher->password, $teacher->fresh()->password);
         $this->assertSame($student->password, $student->fresh()->password);
-        $this->assertSame('00000001', $student->studentProfile->student_number);
+        $this->assertSame('000001', $student->studentProfile->student_number);
         $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseCount('student_profiles', 1);
         $this->assertDatabaseCount('teacher_student', 1);
@@ -335,7 +350,7 @@ class StudentManagementTest extends TestCase
     {
         return array_replace([
             'name' => 'New Student',
-            'student_number' => '0000421',
+            'student_number' => '000421',
             'email' => 'new.student@example.test',
             'password' => 'Temporary-Student!421',
             'password_confirmation' => 'Temporary-Student!421',

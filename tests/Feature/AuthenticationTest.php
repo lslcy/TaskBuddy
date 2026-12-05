@@ -49,7 +49,12 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertNotSame($sessionId, session()->getId());
         $this->assertNotSame('guest-token', session()->token());
-        $this->get(route($role->dashboardRoute()))->assertOk()->assertSee($user->name);
+        $this->get(route($role->dashboardRoute()))
+            ->assertOk()
+            ->assertSee($user->name)
+            ->assertSeeText(ucfirst($role->value).' dashboard')
+            ->assertDontSeeText('Your classroom at a glance.')
+            ->assertDontSeeText('Your tasks, progress, and points in one place.');
         $this->get(route('login'))->assertRedirect(route($role->dashboardRoute()));
     }
 

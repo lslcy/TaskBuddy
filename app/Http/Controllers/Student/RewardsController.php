@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\RfidCardStatus;
+use App\Services\Redemptions;
 use App\Services\RewardAvailability;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,10 +13,13 @@ use Illuminate\Support\Str;
 
 class RewardsController extends Controller
 {
-    public function __invoke(Request $request, RewardAvailability $availability): View
+    public function __invoke(Request $request, RewardAvailability $availability, Redemptions $redemptions): View
     {
+        $redemptions->expireDue();
         $student = $request->user();
-        $balance = $student->pointWallet?->balance ?? 0;
+        $wallet = $student->pointWallet()->first();
+        $balance = $wallet?->availableBalance() ?? 0;
+        $activeReservation = $student->redemptions()->holding()->first();
         $cardStatus = $student->activeRfidCard()->exists() ? RfidCardStatus::Active : null;
         $hasPendingCard = $student->rfidCards()->where('status', RfidCardStatus::Pending)->exists();
 
@@ -27,15 +31,15 @@ class RewardsController extends Controller
         $query = $availability->listings()
             ->when($search !== '', fn (Builder $compartment) => $compartment->whereHas('reward', fn (Builder $reward) => $reward->search($search)));
         match ($filter) {
-            'in-stock' => $query->where('stock_quantity', '>', 0),
-            'out-of-stock' => $query->where('stock_quantity', 0),
-            'affordable' => $query->where('stock_quantity', '>', 0)
+            'in-stock' => $query->whereColumn('stock_quantity', '>', 'reserved_quantity'),
+            'out-of-stock' => $query->whereColumn('stock_quantity', '=', 'reserved_quantity'),
+            'affordable' => $query->whereColumn('stock_quantity', '>', 'reserved_quantity')
                 ->whereHas('reward', fn (Builder $reward) => $reward->where('points_cost', '<=', $balance)),
             default => null,
         };
 
         $listings = $query->orderBy('code')->get();
 
-        return view('student.rewards.index', compact('listings', 'balance', 'cardStatus', 'hasPendingCard', 'search', 'filter'));
+        return view('student.rewards.index', compact('listings', 'balance', 'wallet', 'activeReservation', 'cardStatus', 'hasPendingCard', 'search', 'filter'));
     }
 }

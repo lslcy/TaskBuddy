@@ -3,23 +3,29 @@
         $selectedRole = old('role') === 'teacher' ? 'teacher' : 'student';
     @endphp
 
-    <main class="login-page grid min-h-svh place-items-center px-3 py-4 sm:px-8 sm:py-8">
-        <div class="login-card grid w-full max-w-6xl overflow-hidden rounded-3xl border border-white bg-white lg:grid-cols-[1fr_1.04fr]">
-            <section class="px-5 py-7 sm:px-14 sm:py-11 xl:px-18 xl:py-12" aria-label="Sign in">
+    <main class="sign-in-scene">
+        <div class="sign-in-floats" aria-hidden="true">
+            <span class="sign-in-float sign-in-float-book"><x-icon name="book" /></span>
+            <span class="sign-in-float sign-in-float-cap"><x-icon name="student" /></span>
+            <span class="sign-in-float sign-in-float-spark"></span>
+        </div>
+
+        <div class="login-card sign-in-card">
+            <section class="sign-in-form-panel" aria-label="Sign in">
                 <header class="text-center">
-                    <x-brand :tagline="true" :stacked="true" />
-                    <p class="mt-4 text-sm leading-relaxed text-muted sm:text-base">
+                    <x-brand :tagline="true" :stacked="true" class="sign-in-branding" />
+                    <p class="mt-3 text-sm leading-relaxed text-muted sm:text-base">
                         A smarter way to stay productive
                         <span class="block">— and get rewarded!</span>
                     </p>
                 </header>
 
-                <form action="{{ route('login.store') }}" method="POST" class="mt-7 space-y-5">
+                <form action="{{ route('login.store') }}" method="POST" class="sign-in-form">
                     @csrf
 
                     <fieldset @error('role') aria-describedby="role-error" @enderror>
                         <legend class="mb-2 text-sm font-semibold">Sign in as</legend>
-                        <div class="grid grid-cols-2 gap-2 rounded-2xl border border-warm-line bg-cream p-1.5">
+                        <div class="sign-in-role grid grid-cols-2 gap-2 rounded-2xl border border-warm-line p-1.5">
                             @foreach (['teacher', 'student'] as $role)
                                 <label class="cursor-pointer">
                                     <input class="peer sr-only" type="radio" name="role" value="{{ $role }}"
@@ -76,17 +82,17 @@
                 </form>
             </section>
 
-            <figure class="mascot-panel relative isolate grid min-h-50 place-items-center overflow-hidden sm:min-h-64 lg:min-h-full">
+            <figure class="sign-in-mascot-panel">
                 <span aria-hidden="true" class="mascot-halo"></span>
                 <span aria-hidden="true" class="mascot-spark mascot-spark-top"></span>
                 <span aria-hidden="true" class="mascot-spark mascot-spark-left"></span>
                 <span aria-hidden="true" class="mascot-spark mascot-spark-right"></span>
                 <img src="{{ asset('images/taskbuddy-robot.png') }}" alt="TaskBuddy robot holding a gold star"
-                    width="1254" height="1254" class="relative h-44 w-44 object-contain sm:h-56 sm:w-56 lg:h-auto lg:w-[92%]">
+                    width="1254" height="1254" class="sign-in-robot">
                 <img src="{{ asset('images/taskbuddy-books.svg') }}" alt="" width="180" height="140"
-                    class="absolute bottom-[13%] left-[8%] w-[22%] max-w-30 -rotate-8 object-contain">
+                    class="sign-in-books">
                 <img src="{{ asset('images/taskbuddy-coins.svg') }}" alt="" width="180" height="140"
-                    class="absolute top-[21%] right-[9%] w-[18%] max-w-25 rotate-12 object-contain">
+                    class="sign-in-coins">
             </figure>
         </div>
     </main>

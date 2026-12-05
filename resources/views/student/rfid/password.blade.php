@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Confirm your password" description="This unlocks RFID card changes for five minutes.">
+<x-dashboard-layout title="Confirm your password">
     <form action="{{ route('student.rfid.password.verify') }}" method="POST" class="max-w-xl space-y-4">
         @csrf
         <x-form-section title="Account verification" icon="lock">

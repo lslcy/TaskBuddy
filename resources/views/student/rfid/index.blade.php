@@ -1,4 +1,4 @@
-<x-dashboard-layout title="My RFID Card" description="Review card requests, check your active card, and report a lost card.">
+<x-dashboard-layout title="My RFID Card">
     @error('card')
         <p role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-semibold text-red-800">{{ $message }}</p>
     @enderror
@@ -25,7 +25,7 @@
             </div>
             <img src="{{ asset('images/taskbuddy-rfid.svg') }}" alt="" width="320" height="226" class="rfid-hero-art">
         </section>
-        <x-wallet-card :balance="$balance" :href="route('student.points.index')" />
+        <x-wallet-card :balance="$balance" :posted="$wallet?->balance ?? 0" :reserved="$wallet?->reserved_points ?? 0" :href="route('student.points.index')" />
     </div>
 
     @if (($active || $pending->total()) && ! $passwordConfirmed)

@@ -37,8 +37,8 @@ final class RewardAvailability
             throw ValidationException::withMessages(['reward' => 'This reward is unavailable.']);
         }
 
-        if ($quantity < 1 || $compartment->stock_quantity < $quantity) {
-            throw ValidationException::withMessages(['quantity' => 'The reward has insufficient recorded stock.']);
+        if ($quantity < 1 || $compartment->availableQuantity() < $quantity) {
+            throw ValidationException::withMessages(['quantity' => 'The reward has insufficient available stock.']);
         }
 
         return $compartment->setRelation('reward', $reward);

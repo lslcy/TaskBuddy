@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\PointTransaction;
 use App\Models\Task;
+use App\PointTransactionType;
+use App\Services\Redemptions;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -12,12 +14,14 @@ use Illuminate\Support\Str;
 
 class PointsController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, Redemptions $redemptions): View
     {
-        $wallet = $request->user()->pointWallet;
+        $redemptions->expireDue($request->user()->id);
+        $wallet = $request->user()->pointWallet()->first();
         $history = PointTransaction::query()->where('wallet_id', $wallet?->id);
         $earned = (clone $history)->earned();
         $earnedTotal = (clone $earned)->sum('amount');
+        $redeemedTotal = (clone $history)->where('type', PointTransactionType::Redeemed)->sum('amount');
         $awardedTasks = $earned->count();
         $activity = (clone $earned)->latest('id')->limit(7)->get(['id', 'amount', 'created_at'])
             ->reverse()->values()->map(fn (PointTransaction $award): array => [
@@ -28,13 +32,18 @@ class PointsController extends Controller
         $search = $request->query('search');
         $search = is_string($search) ? Str::limit(trim($search), 255, '') : '';
         if ($search !== '') {
-            $history->whereHas('assignment.task', fn (Builder $task) => $task->search($search));
+            $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $history->where(fn (Builder $entry) => $entry->whereHas('assignment.task', fn (Builder $task) => $task->search($search))
+                ->orWhereHas('redemption', fn (Builder $redemption) => $redemption->whereRaw("reward_name_snapshot LIKE ? ESCAPE '!'", [$pattern])));
         }
-        $transactions = $history->with('assignment.task:id,title,subject')->latest('id')->paginate(12)->appends(['search' => $search]);
+        $transactions = $history->with(['assignment.task:id,title,subject', 'redemption:id,reference,reward_name_snapshot'])
+            ->latest('id')->paginate(12)->appends(['search' => $search]);
 
         return view('student.points.index', [
-            'balance' => $wallet?->balance ?? 0,
+            'balance' => $wallet?->availableBalance() ?? 0,
+            'wallet' => $wallet,
             'earnedTotal' => $earnedTotal,
+            'redeemedTotal' => $redeemedTotal,
             'awardedTasks' => $awardedTasks,
             'transactions' => $transactions,
             'activity' => $activity,

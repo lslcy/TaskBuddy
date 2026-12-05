@@ -168,7 +168,7 @@ function runWorker(int $managerId, int $quantity, string $marker): void
     }
 }
 
-function runProvisioner(): void
+function runProvisioner(string $suiteScript = __FILE__): void
 {
     $app = inventoryApp();
     $settings = $app['config']->get('database.connections.mariadb');
@@ -195,7 +195,7 @@ function runProvisioner(): void
         $userCreated = true;
         $admin->exec("GRANT ALL PRIVILEGES ON `{$grant}`.* TO {$principal}");
 
-        $suite = new Process([PHP_BINARY, __FILE__, 'suite'], dirname(__DIR__, 2), [
+        $suite = new Process([PHP_BINARY, $suiteScript, 'suite'], dirname(__DIR__, 2), [
             'APP_ENV' => 'testing',
             'APP_CONFIG_CACHE' => sys_get_temp_dir().DIRECTORY_SEPARATOR.$database.'-unused.php',
             'DB_CONNECTION' => 'mariadb',
@@ -224,6 +224,10 @@ function runProvisioner(): void
     }
 
     echo "Removed the temporary schema and its restricted SQL account.\n";
+}
+
+if (realpath($_SERVER['SCRIPT_FILENAME']) !== __FILE__) {
+    return;
 }
 
 try {

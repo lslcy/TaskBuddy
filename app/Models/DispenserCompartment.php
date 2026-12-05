@@ -21,6 +21,7 @@ class DispenserCompartment extends Model
         return [
             'capacity' => 'integer',
             'stock_quantity' => 'integer',
+            'reserved_quantity' => 'integer',
             'low_stock_threshold' => 'integer',
             'is_enabled' => 'boolean',
         ];
@@ -41,5 +42,10 @@ class DispenserCompartment extends Model
     public function isLowStock(): bool
     {
         return $this->is_enabled && $this->stock_quantity > 0 && $this->stock_quantity <= $this->low_stock_threshold;
+    }
+
+    public function availableQuantity(): int
+    {
+        return $this->stock_quantity - $this->reserved_quantity;
     }
 }

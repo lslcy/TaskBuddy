@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Inventory History" description="Review recorded stock and compartment changes. Times are shown in Asia/Manila.">
+<x-dashboard-layout title="Inventory History">
     <section class="surface dashboard-panel">
         <form method="GET" action="{{ route('teacher.rewards.history') }}" class="mb-4 flex flex-wrap items-end gap-2 border-b border-warm-line pb-4">
             <div class="min-w-0">

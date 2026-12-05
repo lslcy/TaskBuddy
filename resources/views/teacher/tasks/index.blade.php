@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Tasks" description="Create assignments, manage drafts, and track published work.">
+<x-dashboard-layout title="Tasks">
     <x-slot:actions><x-button :href="route('teacher.tasks.create')" icon="plus">Create Task</x-button></x-slot:actions>
 
     <section class="mb-5 grid max-w-2xl gap-3 sm:grid-cols-2" aria-label="Task summary">

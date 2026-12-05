@@ -29,5 +29,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('rfid-registration', fn (Request $request) => Limit::perMinute(8)->by($request->user()->id));
         RateLimiter::for('rfid-card-change', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
         RateLimiter::for('rfid-password', fn (Request $request) => Limit::perMinute(5)->by($request->user()->id));
+        RateLimiter::for('redemption-change', fn (Request $request) => Limit::perMinute(12)->by($request->user()->id));
     }
 }
