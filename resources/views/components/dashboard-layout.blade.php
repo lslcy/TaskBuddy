@@ -20,8 +20,11 @@
         ['Rewards Store', 'gift', 'student.rewards.index', 'student.rewards.*'],
         ['My Redemptions', 'history', 'student.redemptions.index', 'student.redemptions.*'],
     ]);
+    if ($isTeacher && $user->can('manage-inventory')) {
+        $links[] = ['Dispenser', 'dispenser', 'teacher.dispenser.index', 'teacher.dispenser.*'];
+    }
     $futureLinks = $isTeacher ? [
-        ['Dispenser', 'dispenser'], ['Settings', 'settings'],
+        ['Settings', 'settings'],
     ] : [
         ['Profile', 'profile'],
     ];

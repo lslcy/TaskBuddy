@@ -66,4 +66,42 @@ Alpine.data('reservationCountdown', (seconds) => ({
     },
 }));
 
+Alpine.data('dispenserMonitor', () => ({
+    timer: null,
+    stale: false,
+
+    init() {
+        this.timer = setInterval(() => this.refresh(), 10000);
+    },
+
+    async refresh() {
+        if (document.hidden) return;
+
+        const overview = this.$refs.overview;
+        try {
+            const response = await fetch(this.$el.dataset.statusUrl, {
+                cache: 'no-store',
+                redirect: 'error',
+                signal: AbortSignal.timeout(5000),
+            });
+            if (!response.ok) {
+                this.stale = true;
+                return;
+            }
+
+            const html = (await response.text()).trim();
+            if (overview.isConnected && overview.innerHTML.trim() !== html) {
+                overview.innerHTML = html;
+            }
+            this.stale = false;
+        } catch {
+            this.stale = true;
+        }
+    },
+
+    destroy() {
+        clearInterval(this.timer);
+    },
+}));
+
 Alpine.start();

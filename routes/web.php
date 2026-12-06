@@ -13,6 +13,7 @@ use App\Http\Controllers\Student\TaskController as StudentTaskController;
 use App\Http\Controllers\SubmissionAttachmentController;
 use App\Http\Controllers\Teacher\ApprovalController;
 use App\Http\Controllers\Teacher\CompartmentController;
+use App\Http\Controllers\Teacher\DispenserController;
 use App\Http\Controllers\Teacher\RedemptionController as TeacherRedemptionController;
 use App\Http\Controllers\Teacher\RewardController;
 use App\Http\Controllers\Teacher\RfidController as TeacherRfidController;
@@ -36,6 +37,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:teacher')->prefix('teacher')->name('teacher.')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'teacher'])->name('dashboard');
+        Route::get('/dispenser', DispenserController::class)->middleware('can:manage-inventory')->name('dispenser.index');
+        Route::get('/dispenser/status', [DispenserController::class, 'status'])->middleware('can:manage-inventory')->name('dispenser.status');
 
         Route::prefix('redemptions')->name('redemptions.')->controller(TeacherRedemptionController::class)->group(function (): void {
             Route::get('/', 'index')->name('index');

@@ -1,0 +1,6 @@
+/secrets.h
+/local_ca.h
+/build/
+*.bin
+*.elf
+*.map

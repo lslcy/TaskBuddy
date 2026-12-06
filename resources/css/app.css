@@ -744,6 +744,71 @@
     box-shadow: 0 10px 25px #1b293c28;
 }
 
+.dispenser-overview {
+    background: radial-gradient(ellipse at 92% 0%, #ffd8a8 0%, transparent 68%), #fff3e1;
+    box-shadow: 0 8px 24px #8a541310;
+}
+
+.dispenser-detail {
+    @apply min-w-0 rounded-2xl border border-warm-line bg-white p-3.5;
+}
+
+.dispenser-detail dt {
+    @apply text-xs font-semibold text-muted;
+}
+
+.dispenser-detail dd {
+    @apply mt-1.5 text-sm leading-snug font-extrabold wrap-anywhere;
+}
+
+.dispenser-machine {
+    @apply min-w-0 overflow-hidden rounded-2xl border border-[#283a51] bg-navy p-2.5 sm:p-3.5;
+    background-image: linear-gradient(155deg, #3a506d, transparent 65%);
+    box-shadow: 0 9px 18px #1b293c25, inset 0 -4px 0 #102039;
+}
+
+.dispenser-machine-top {
+    @apply mb-2.5 flex items-center justify-center gap-2 py-1.5 font-heading text-sm font-extrabold text-[#ffe2b3];
+}
+
+.dispenser-machine-grid {
+    @apply grid grid-cols-2 gap-2 xl:grid-cols-4;
+}
+
+.dispenser-compartment {
+    @apply min-w-0 rounded-xl border border-[#f8ddb7] bg-[#fff5e6] p-2.5 text-navy;
+    box-shadow: inset 0 -3px 0 #f5e1c3;
+}
+
+.dispenser-letter {
+    @apply grid size-7 shrink-0 place-items-center rounded-lg bg-orange-soft font-heading text-sm font-extrabold;
+}
+
+.dispenser-stock-track {
+    @apply relative h-2.5 overflow-hidden rounded-full bg-[#f4dfc2];
+}
+
+.dispenser-stock-track > span {
+    @apply absolute inset-y-0 left-0 rounded-full bg-orange;
+}
+
+.dispenser-stock-track > .dispenser-stock-held {
+    @apply bg-[#8b4c22];
+}
+
+.dispenser-timeline {
+    @apply space-y-1 border-l border-warm-line pl-4;
+}
+
+.dispenser-timeline li {
+    @apply relative;
+}
+
+.dispenser-timeline li::before {
+    content: '';
+    @apply absolute top-3.5 -left-5 size-2 rounded-full bg-orange ring-4 ring-white;
+}
+
 .inventory-slots {
     @apply grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4;
 }

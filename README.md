@@ -91,8 +91,135 @@ Run `php artisan redemptions:expire` for a one-time expiration pass or have Wind
 
 Redemption mutations lock student, RFID card, wallet, compartment, reward, and redemption rows in that order. Stock changes start at the compartment and then lock the reward. Reward edits lock the reward. RFID mutations lock the student and card before invalidating a reservation. Academic approvals lock the assignment and attempt before locking the wallet, and post their award without changing holds. Settlement creates point and stock ledger entries under the original reservation and commits them with the state change.
 
-Phase 9 should authenticate and authorize the device separately from RFID lookup. The internal service can find a website reservation or reserve from a physical selection after device authorization. Use a stable claim UUID for retries. A successful first `startDispensing` call is the only one that can authorize actuation. The device must also persist the redemption reference and its local result before retrying or rebooting. A lost response or uncertain outcome requires reconciliation, and a retry must never trigger another actuation.
+The device API supports health, heartbeat, RFID collection authorization, and cancellation. See the [future collection contract](#future-collection-contract) for balance retrieval, reward selection, and physical actuation.
 
 ### Isolated verification
 
 Laravel feature tests verify an in-memory SQLite connection before running migrations. Browser fixtures use a dedicated temporary SQLite file and verify it before fixture writes and each browser request. Run `php tests/Support/inventory-concurrency.php` or `php tests/Support/redemption-concurrency.php` for local MariaDB race checks. The scripts provision a random temporary schema and a SQL account restricted to that schema. Every fixture process and worker verifies the database and account before use.
+
+## Dispenser device API
+
+Inventory managers can open **Dispenser** in the teacher workspace. The page shows the last authenticated heartbeat in Asia/Manila time, the last reported operational state and firmware, commissioning, recorded stock for compartments A–D, and existing transactions that need review. A heartbeat older than or exactly 90 seconds is offline. Device activity records registration, credential lifecycle changes, and meaningful heartbeat transitions. The dashboard shows recorded data only and has no credentials or hardware controls.
+
+### Provisioning and credential lifecycle
+
+Use an isolated QA database for a dry run. Check the selected environment and database before intentionally provisioning a physical device. The migrations create empty device tables, and this release supports one registered dispenser.
+
+~~~powershell
+php artisan device:register classroom-01 "Classroom Dispenser"
+php artisan device:token classroom-01
+~~~
+
+Registration creates an uncommissioned device. `device:token` generates a 256-bit random bearer credential and displays it once after committing its SHA-256 digest. Copy it into an approved local secret store and provision it over a controlled connection. Keep it out of firmware source, build artifacts, serial output, screenshots, command history, and HTTP access logs. On ESP32, protect the credential and Wi-Fi settings with encrypted NVS. Plan flash encryption and secure boot for the physical deployment. [Espressif security overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html)
+
+~~~powershell
+# Reissue or rotate a credential for an enabled dispenser
+php artisan device:token classroom-01
+
+# Revoke the current token while retaining the registration
+php artisan device:revoke classroom-01
+
+# Disable the device and revoke its current token
+php artisan device:disable classroom-01
+
+# Explicitly re-enable a disabled device with a new token
+php artisan device:token classroom-01 --enable
+~~~
+
+A token rotation or revocation cuts off new requests with the old credential. Requests already in progress recheck that credential under a device lock. Laravel encrypts the opaque collection token in the existing scan record so authorized retries receive the same token.
+
+### Requests and responses
+
+The device API is stateless. Send `Authorization: Bearer <DEVICE_TOKEN>` over verified HTTPS and `Content-Type: application/json` for POST requests. Health and heartbeat retain the Phase 9B wire format. Health reports `student_authorization: true` and `physical_actuation: false`.
+
+~~~http
+GET /api/v1/device/health
+Authorization: Bearer <DEVICE_TOKEN>
+
+POST /api/v1/device/heartbeat
+Authorization: Bearer <DEVICE_TOKEN>
+Content-Type: application/json
+
+{"firmware_version":"0.9.3-rfid","boot_id":"88c0c374-49f5-4f8e-85ed-5ee0c1fd6404","operational_state":"maintenance","diagnostics":{"uptime_seconds":25,"wifi_rssi_dbm":-52,"free_heap_bytes":78000}}
+~~~
+
+Heartbeats return `{"received":true,"last_seen_at":"2026-12-06T01:00:00.000000Z"}`. Laravel sets the timestamp. Send a healthy heartbeat about every 30 seconds with a UUID generated once per ESP32 boot. Supported states are `starting`, `idle`, `busy`, `fault`, and `maintenance`. Diagnostics accept only the three numeric keys shown above. Telemetry cannot change commissioning, points, inventory, or redemptions.
+
+### Phase 9C RFID collection authorization
+
+~~~http
+POST /api/v1/device/scan
+Authorization: Bearer <DEVICE_TOKEN>
+Content-Type: application/json
+
+{"uid":"FA:CA:00:01","request_id":"30b81768-5065-4bf7-aedc-25d52bbacfda","boot_id":"88c0c374-49f5-4f8e-85ed-5ee0c1fd6404"}
+~~~
+
+~~~json
+{"status":"authorized","request_id":"30b81768-5065-4bf7-aedc-25d52bbacfda","collection_authorization":"<OPAQUE_COLLECTION_AUTHORIZATION>","expires_at":"2026-12-06T01:00:45.000000Z"}
+~~~
+
+Laravel checks that the RFID card is active and belongs to an eligible student with a wallet and no outstanding mandatory password change. The 45-second authorization is scoped to the device, student, card, and last reported boot. It contains no student details or balance. A retry of a successful scan with the same request ID, card, and boot returns its original token and expiry while the authorization is valid. A new eligible scan supersedes the previous authorization. Device reboots reported by heartbeat, credential rotation or revocation, and cancellation invalidate earlier authorizations. Use a fresh request ID for each new tap. Legacy identification challenges remain in the database and have no collection authority.
+
+~~~http
+POST /api/v1/device/collection/cancel
+Authorization: Bearer <DEVICE_TOKEN>
+Content-Type: application/json
+
+{"request_id":"30b81768-5065-4bf7-aedc-25d52bbacfda","collection_authorization":"<OPAQUE_COLLECTION_AUTHORIZATION>"}
+~~~
+
+~~~json
+{"status":"cancelled","request_id":"30b81768-5065-4bf7-aedc-25d52bbacfda"}
+~~~
+
+A repeat cancellation has the same outcome. It applies only to that authorization and leaves newer authorizations and website reservations intact. Keep the collection token out of logs, URLs, and persistent device storage.
+
+| HTTP | Error code | Meaning |
+| --- | --- | --- |
+| 401 | `invalid_device_credentials` | Credential is missing, invalid, revoked, or disabled |
+| 403 | `https_required` | Trusted device transport is required |
+| 404 | `card_unavailable` | No eligible active card matched |
+| 409 | `request_conflict`, `boot_not_current` | Request ID is bound to another card, or a heartbeat is needed for this boot |
+| 410 | `collection_unavailable` | The collection authorization or corresponding scan can no longer be used |
+| 415 | `json_required` | A JSON request body is required |
+| 422 | `invalid_request` | Request fields failed validation |
+| 429 | `rate_limited` | Wait for the `Retry-After` interval |
+
+Errors have an `error` object with `code` and `message`. Validation errors also include `fields`. Before authentication, Laravel limits requests to 120 per minute per source IP. Per device, health and heartbeat each allow 60 per minute, while scan and cancellation each allow 30 per minute across request IDs and token rotations. Use the database-backed cache to keep rate limits across requests. Website login, sessions, and CSRF protection are unchanged.
+
+### Windows LAN and HTTPS
+
+The [Windows HTTPS setup](firmware/phase-9b/TaskBuddy_Device_Connectivity/README.md) covers the CA, provisioning, and firewall checks. The proxy permits only health, heartbeat, scan, and cancellation with the stated methods. The [Phase 9C RFID sketch guide](firmware/phase-9c/TaskBuddy_Rfid_Collection/README.md) covers the RFID and cancel-button bench test. Restart the existing proxy after updating its route allowlist.
+
+For a local dry run, `DEVICE_ALLOW_LOOPBACK_HTTP=true` permits HTTP from and to loopback for the `taskbuddy_qa` database or in-memory SQLite under the test environment. Use verified HTTPS for `taskbuddy_db` and for the ESP32.
+
+### Accepted RFID-only limitation
+
+A person with a borrowed, stolen, or cloned active card can authorize collection as the registered student. The system verifies the device and the card's registration, and a short-lived token limits reuse. These measures cannot identify the person holding the card. Use the existing lost-card reporting flow to revoke a card. Revocation takes effect at the next server check. Buttons A–D are reserved for reward selection and the fifth button cancels collection authorization.
+
+### Future collection contract
+
+The following operations are for later phases. Laravel remains the source of balances, reward prices, and inventory.
+
+| Proposed operation | Service boundary and retry rule |
+| --- | --- |
+| `GET /balance` | Revalidate the collection authorization and active card before reading the student's server-side wallet. |
+| `GET /availability` | With current student authorization, read through `RewardAvailability`. Show only eligible choices and information needed for collection. Refresh after stock or reservation changes. |
+| `GET /reservations/current` | With student authorization, use `Redemptions` to find the student's active website reservation. Return only its server-generated reference and collection information. |
+| `POST /selections` | Submit a compartment and stable request ID. Use `Redemptions` to place holds. Persist the decision against the request ID and payload, so a retry returns the original server-generated redemption reference without placing another hold. |
+| `POST /transactions/{reference}/claim` | Check authorization, current card eligibility, commissioning, and the shared machine lock. Create one server-generated claim ID, bound to the registered device and redemption. Repeat requests return that same result. |
+| `POST /transactions/{reference}/start` | A one-time start transition requires the recorded claim and current safety checks. Only the first successful transition can return an actuation authorization. A replay or ambiguous response requires status recovery. |
+| `POST /transactions/{reference}/result` | Report the durable result with the claim and a stable result ID. A confirmed delivery settles via `Redemptions`, `PointLedger`, and `RewardInventory`. Duplicate results return the existing decision. Conflicting or indeterminate outcomes enter review with the holds intact. |
+| `GET /transactions/{reference}/recovery` | Return the persisted claim, start, result, and reconciliation state only to the owning device over authenticated transport. Support recovery after ESP32 resets, Laravel restarts, reconnects, and credential rotation. |
+| `POST /transactions/{reference}/cancel` | Use existing cancellation semantics before an outstanding physical actuation is possible. Preserve the holds and enter review if movement may have begun. |
+
+Use `DispenserDevices::withCollectionAuthorization` before later sensitive operations. It rechecks the device credential, expiry, boot, student eligibility, and active card under locks. Use server-generated redemption and claim references. Store operation idempotency keys and outcomes atomically, and reject a reused key with different input. Expiry or RFID revocation stops new selections, claims, and starts. Allow the authenticated owning device to recover or report an already-recorded physical outcome after the student authorization expires. Reconcile uncertainty through the existing inventory manager flow.
+
+### Firmware recovery and commissioning
+
+Before moving a servo, future firmware must durably record the claim, redemption reference, and actuation intent in non-volatile storage. Do not move if this write fails. Persist a known physical result before sending it to Laravel. A repeated server command must never repeat physical movement. After reboot, recover the unresolved reference, consult the server, and retry only an already-recorded result. If physical movement might have occurred and the result is uncertain, keep the transaction for review. A reflective IR sensor timeout alone cannot establish non-delivery and must not release holds or refund points.
+
+The Phase 9B sketch preserves connectivity and heartbeat testing. The Phase 9C sketch adds RFID authorization and cancellation with servo power and signals disconnected. Commissioning remains a future decision after the mechanism, safe motion, compartment mapping, reflective IR detection, and interruption handling have been verified.
+
+For isolated device concurrency checks, run `php tests/Support/device-concurrency.php` with a local MariaDB provisioner. It uses the same restricted temporary schema and actual connection checks as the inventory and redemption suites.

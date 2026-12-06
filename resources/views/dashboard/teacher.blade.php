@@ -96,5 +96,4 @@
         </section>
     </div>
 
-    <x-future-features :teacher="true" />
 </x-dashboard-layout>

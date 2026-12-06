@@ -197,6 +197,7 @@ function runProvisioner(string $suiteScript = __FILE__): void
 
         $suite = new Process([PHP_BINARY, $suiteScript, 'suite'], dirname(__DIR__, 2), [
             'APP_ENV' => 'testing',
+            'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)),
             'APP_CONFIG_CACHE' => sys_get_temp_dir().DIRECTORY_SEPARATOR.$database.'-unused.php',
             'DB_CONNECTION' => 'mariadb',
             'DB_DATABASE' => $database,

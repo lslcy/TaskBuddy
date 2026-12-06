@@ -30,7 +30,7 @@ require __DIR__.'/inventory-concurrency.php';
 /** @param list<array<string, mixed>> $jobs
  * @return list<string>
  */
-function redemptionRace(Connection $db, Closure $hold, array $jobs): array
+function redemptionRace(Connection $db, Closure $hold, array $jobs, string $workerScript = __FILE__): array
 {
     $processes = [];
     $markers = [];
@@ -40,7 +40,7 @@ function redemptionRace(Connection $db, Closure $hold, array $jobs): array
         foreach ($jobs as $job) {
             $marker = sys_get_temp_dir().DIRECTORY_SEPARATOR.'taskbuddy-redemption-ready-'.bin2hex(random_bytes(10));
             $markers[] = $marker;
-            $process = new Process([PHP_BINARY, __FILE__, 'worker', base64_encode(json_encode($job, JSON_THROW_ON_ERROR)), $marker]);
+            $process = new Process([PHP_BINARY, $workerScript, 'worker', base64_encode(json_encode($job, JSON_THROW_ON_ERROR)), $marker]);
             $process->setTimeout(25);
             $processes[] = $process;
             $process->start();
@@ -232,6 +232,10 @@ function redemptionSuite(): void
     verify($results === ['authorized', 'rejected:reservation'] && Redemption::query()->where('machine_slot', 1)->count() === 1,
         'The shared machine accepted multiple authorizations.');
     echo 'Competing physical claims: one exclusive claim. '.$db->getPdo()->query('SELECT VERSION()')->fetchColumn().".\n";
+}
+
+if (realpath($_SERVER['SCRIPT_FILENAME']) !== __FILE__) {
+    return;
 }
 
 try {
